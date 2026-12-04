@@ -20,7 +20,9 @@
 #ifndef PLUGINMANAGER_H
 #define PLUGINMANAGER_H
 
+#include "agpsmanager.h"
 #include "ilocationprovider.h"
+#include "ireversegeocodeprovider.h"
 #include <QList>
 #include <QObject>
 
@@ -30,6 +32,8 @@ public:
     explicit PluginManager(QObject* parent = nullptr);
     void loadPlugins(const QString& path);
     ILocationProvider* bestProvider() const { return m_bestProvider; }
+    IReverseGeocodeProvider* reverseGeocodeProvider() const { return m_reverseGeocodeProvider; }
+    AgpsManager* agpsManager() const { return m_agpsManager; }
     QGeoCoordinate lastCoordinate() const { return m_lastCoord; }
     QDateTime lastUpdate() const { return m_lastUpdate; }
     Accuracy lastAccuracy() const { return m_lastAccuracy; }
@@ -48,6 +52,8 @@ private slots:
 private:
     QList<ILocationProvider*> m_providers;
     ILocationProvider* m_bestProvider = nullptr;
+    IReverseGeocodeProvider* m_reverseGeocodeProvider = nullptr;
+    AgpsManager* m_agpsManager = nullptr;
 
     QGeoCoordinate m_lastCoord;
     QDateTime m_lastUpdate;

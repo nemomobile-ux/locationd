@@ -30,6 +30,7 @@
 #include "positionadaptor.h"
 #include "satelliteadaptor.h"
 #include "velocityadaptor.h"
+#include "reversegeocodeadaptor.h"
 
 LocationDaemonClientResolver::LocationDaemonClientResolver(PluginManager* pluginManager, QObject* parent)
     : QObject { parent }
@@ -208,6 +209,7 @@ QDBusObjectPath LocationDaemonClientResolver::Create()
     AddressAdaptor* address = new AddressAdaptor(resolver);
     SatelliteAdaptor* satelittes = new SatelliteAdaptor(resolver);
     VelocityAdaptor* velocity = new VelocityAdaptor(resolver);
+    ReverseGeocodeAdaptor* reverseGeocode = new ReverseGeocodeAdaptor(resolver);
 
     if (!bus.registerObject(
             path,

@@ -64,6 +64,9 @@ public slots:
     // org.freedesktop.Geoclue.Address
     int GetAddress(QVariantMap& address, Accuracy& accuracy);
 
+    // org.freedesktop.Geoclue.ReverseGeocode
+    QVariantMap PositionToAddress(double latitude, double longitude, Accuracy position_accuracy, Accuracy& address_accuracy);
+
     // org.freedesktop.Geoclue.Velocity
     int GetVelocity(int& timestamp, double& speed, double& direction, double& climb);
 
@@ -78,6 +81,7 @@ private slots:
 Q_SIGNALS:
     void PositionProviderChanged(const QString& name, const QString& description, const QString& service, const QString& path);
     void PositionChanged(int fields, int timestamp, double latitude, double longitude, double altitude, Accuracy accuracy);
+    void AddressChanged(int timestamp, QVariantMap address, Accuracy accuracy);
 
     void VelocityChanged(int fields, int timestamp, double speed, double direction, double climb);
 
@@ -93,6 +97,8 @@ private:
     QGeoCoordinate m_lastCoord;
     Accuracy m_lastAccuracy;
     QVariantMap m_option;
+    QVariantMap m_lastAddress;
+    Accuracy m_lastAddressAccuracy;
 };
 
 #endif // LOCATIONDAEMONPOSITIONRESOLVER_H

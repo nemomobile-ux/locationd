@@ -21,6 +21,7 @@
 #define CELLPROVIDER_H
 
 #include "ilocationprovider.h"
+#include "iagpscellinfo.h"
 #include <QObject>
 #include <QTimer>
 #include <QVector>
@@ -33,10 +34,10 @@ struct CellTower {
     int signalStrength;
 };
 
-class CellProvider : public ILocationProvider {
+class CellProvider : public ILocationProvider, public IAgpsCellInfo {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID "org.nemomobile.locationd.ILocationProvider")
-    Q_INTERFACES(ILocationProvider)
+    Q_INTERFACES(ILocationProvider IAgpsCellInfo)
 public:
     explicit CellProvider(QObject* parent = nullptr);
     ~CellProvider() override;
@@ -54,6 +55,9 @@ public:
 
     SatellitesInfo satellites() const override { return SatellitesInfo(); }
     QDateTime lastUpdate() const override { return m_lastUpdate; }
+
+    bool hasCellInfo() const override;
+    SuplCodec::CellInfo cellInfo() const override;
 
 public slots:
     void requestLocationUpdate() override;

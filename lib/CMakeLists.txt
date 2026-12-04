@@ -15,6 +15,7 @@ qt_add_dbus_adaptor(GENERATED_SOURCES xml/gc-iface-address-full.xml locationdaem
 qt_add_dbus_adaptor(GENERATED_SOURCES xml/gc-iface-position-full.xml locationdaemonpositionresolver.h LocationDaemonPositionResolver positionadaptor)
 qt_add_dbus_adaptor(GENERATED_SOURCES xml/gc-iface-satellite-full.xml locationdaemonpositionresolver.h LocationDaemonPositionResolver satelliteadaptor)
 qt_add_dbus_adaptor(GENERATED_SOURCES xml/gc-iface-velocity-full.xml locationdaemonpositionresolver.h LocationDaemonPositionResolver velocityadaptor)
+qt_add_dbus_adaptor(GENERATED_SOURCES xml/gc-iface-reverse-geocode-full.xml locationdaemonpositionresolver.h LocationDaemonPositionResolver reversegeocodeadaptor)
 
 
 #qt_add_dbus_adaptor(GENERATED_SOURCES xml/gc-iface-geocode-full.xml geoclue1service.h GeoClue1Service geocodeadaptor)
@@ -25,6 +26,10 @@ qt_add_dbus_adaptor(GENERATED_SOURCES xml/gc-iface-velocity-full.xml locationdae
 
 set(SRCS
     pluginmanager.cpp
+    agpsmanager.cpp
+    suplclient.cpp
+    suplcodec.cpp
+    ubxcodec.cpp
     geocluetypes.cpp
     geoclue1service.cpp
     locationdaemonclientresolver.cpp
@@ -36,9 +41,24 @@ if(ENABLE_MCE_DSME)
     add_definitions(-DENABLE_MCE_DSME)
 endif()
 
+if(ENABLE_GEOCLUE2)
+    list(APPEND SRCS
+        geoclue2manager.cpp
+        geoclue2client.cpp
+        geoclue2location.cpp
+    )
+    add_definitions(-DENABLE_GEOCLUE2)
+endif()
+
 set(HEADERS
     pluginmanager.h
+    agpsmanager.h
+    suplclient.h
+    suplcodec.h
+    ubxcodec.h
+    iagpsassistance.h
     ilocationprovider.h
+    ireversegeocodeprovider.h
     geoclue1service.h
     geocluetypes.h
     locationdaemonclientresolver.h
@@ -47,6 +67,14 @@ set(HEADERS
 
 if(ENABLE_MCE_DSME)
     list(APPEND HEADERS powermanager.h)
+endif()
+
+if(ENABLE_GEOCLUE2)
+    list(APPEND HEADERS
+        geoclue2manager.h
+        geoclue2client.h
+        geoclue2location.h
+    )
 endif()
 
 add_library(location SHARED

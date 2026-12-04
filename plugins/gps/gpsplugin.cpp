@@ -29,16 +29,17 @@ GPSProvider::GPSProvider(QObject* parent)
     : ILocationProvider(parent)
 {
     loadConfig();
-    int flags = O_NONBLOCK;
-    if (!m_wakeupCommand.isEmpty() || !m_sleepCommand.isEmpty()) {
-        flags |= O_RDWR;
-    } else {
-        flags |= O_RDONLY;
-    }
+    int flags = O_NONBLOCK | O_RDWR;
     m_fd = ::open(m_devicePath.toLocal8Bit().constData(), flags);
     if (m_fd < 0) {
-        qWarning() << "GPSProvider: cannot open" << m_devicePath;
-        return;
+        flags = O_NONBLOCK | O_RDONLY;
+        m_fd = ::open(m_devicePath.toLocal8Bit().constData(), flags);
+        if (m_fd < 0) {
+            qWarning() << "GPSProvider: cannot open" << m_devicePath;
+            return;
+        }
+        qWarning() << "GPSProvider: opened" << m_devicePath << "read-only; assistance injection disabled";
+        m_allowAssistanceInjection = false;
     }
 }
 
@@ -59,6 +60,8 @@ void GPSProvider::loadConfig()
     m_devicePath = settings.value("device", m_devicePath).toString();
     m_wakeupCommand = settings.value("wakeupCommand", m_wakeupCommand).toString();
     m_sleepCommand = settings.value("sleepCommand", m_sleepCommand).toString();
+    m_handlesSuplInternally = settings.value("handlesSuplInternally", m_handlesSuplInternally).toBool();
+    m_allowAssistanceInjection = settings.value("allowAssistanceInjection", m_allowAssistanceInjection).toBool();
 }
 
 void GPSProvider::sendCommand(const QString& cmd)
@@ -143,4 +146,39 @@ void GPSProvider::readData()
     if (m_active) {
         QTimer::singleShot(50, this, &GPSProvider::readData);
     }
+}
+
+bool GPSProvider::injectAssistanceData(const QByteArray& data)
+{
+    return injectAssistanceData(data, QStringLiteral("raw"));
+}
+
+bool GPSProvider::injectAssistanceData(const QByteArray& data, const QString& payloadType)
+{
+    if (data.isEmpty())
+        return false;
+
+    if (m_handlesSuplInternally) {
+        qDebug() << "GPSProvider: device handles SUPL internally, skipping injection";
+        return false;
+    }
+
+    if (!m_allowAssistanceInjection) {
+        qDebug() << "GPSProvider: assistance injection disabled by configuration";
+        return false;
+    }
+
+    if (m_fd < 0) {
+        qWarning() << "GPSProvider: cannot inject assistance data, device not open";
+        return false;
+    }
+
+    const ssize_t written = ::write(m_fd, data.constData(), data.size());
+    if (written != data.size()) {
+        qWarning() << "GPSProvider: failed to inject assistance data to" << m_devicePath;
+        return false;
+    }
+
+    qInfo() << "GPSProvider: injected" << written << "bytes of" << payloadType << "assistance data to" << m_devicePath;
+    return true;
 }

@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 project(locationd VERSION 1.0 LANGUAGES CXX)
 
 option(ENABLE_MCE_DSME "Enable MCE/DSME power management integration" OFF)
+option(ENABLE_GEOCLUE2 "Enable GeoClue2 compatibility layer" OFF)
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
@@ -26,4 +27,5 @@ add_subdirectory(daemon)
 add_subdirectory(master)
 add_subdirectory(plugins)
 add_subdirectory(agent)
+enable_testing()
 add_subdirectory(test)

@@ -25,6 +25,10 @@
 #include "locationdaemonclientresolver.h"
 #include "masteradaptor.h"
 
+#ifdef ENABLE_GEOCLUE2
+#include "geoclue2manager.h"
+#endif
+
 int main(int argc, char* argv[])
 {
     QCoreApplication app(argc, argv);
@@ -60,6 +64,21 @@ int main(int argc, char* argv[])
     }
 
     qInfo() << "GeoClue Master service started";
+
+#ifdef ENABLE_GEOCLUE2
+    if (!bus.registerService("org.freedesktop.GeoClue2")) {
+        qWarning() << "Cannot register GeoClue2 D-Bus service:" << bus.lastError().message();
+    } else {
+        GeoClue2Manager* geoClue2Manager = new GeoClue2Manager(pluginManager);
+        if (!bus.registerObject(QStringLiteral("/org/freedesktop/GeoClue2/Manager"),
+                                geoClue2Manager,
+                                QDBusConnection::ExportAllContents)) {
+            qWarning() << "Failed to register GeoClue2 Manager object:" << bus.lastError().message();
+        } else {
+            qInfo() << "GeoClue2 Manager service started";
+        }
+    }
+#endif
 
     return app.exec();
 }

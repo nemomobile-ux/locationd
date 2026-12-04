@@ -71,6 +71,52 @@ INI keys:
 - `device` – serial device path (default `/dev/ttyACM0`)
 - `wakeupCommand` – command sent on activation (`\r`, `\n` escapes supported)
 - `sleepCommand` – command sent on deactivation
+- `handlesSuplInternally` – set to `true` if the GNSS/modem stack handles SUPL itself; generic SUPL client will not inject assistance data (default `false`)
+- `allowAssistanceInjection` – allow writing assistance payloads to the GPS device (default `true`; automatically disabled if device is opened read-only)
+
+### UBX assistance plugin (`/etc/locationd/ubx.conf`, override with `LOCATIOND_UBX_CONFIG`)
+
+Separate `IAgpsAssistance` plugin for u-blox devices. It receives assistance payloads from the AGPS/SUPL flow and injects them into a configured device.
+
+- `device` – target device path (default `/dev/ttyACM0`)
+- `allowAssistanceInjection` – enable/disable injection (default `true`)
+- `assistanceInjectionFormat` – `ubx` (default) or `raw`
+- `ubxClass` / `ubxId` – UBX class/id used when wrapping non-UBX assistance payload in `ubx` mode (default `0x13` / `0x00`)
+- `seedTime` – send UBX-MGA-INI-TIME_UTC time seed before assistance injection (default `true`)
+
+Note: if `ubx` plugin is used for the same GNSS device as `gps` plugin, disable raw injection in `gps.conf` (`allowAssistanceInjection=false`) to avoid double injection.
+
+### AGPS/SUPL (`/etc/locationd/agps.conf`, override with `LOCATIOND_AGPS_CONFIG`)
+
+Generic SUPL client wiring. Device-specific assistance injection is implemented by plugins implementing `IAgpsAssistance`.
+
+INI keys:
+
+- `enabled` – enable SUPL assistance requests (default `false`)
+- `suplHost` – SUPL server host (default: empty; example below uses OpenAGPS)
+- `suplPort` – SUPL server port (default `7275`)
+- `useTls` – use TLS connection (default `true`)
+- `caCertificatesPath` – optional CA certificate(s) path for TLS validation
+- `setIdType` – optional SET identity type: `ipv4`, `ipv6`, or `imsi`
+- `setId` – optional SET identity value (IPv4 dotted string, hex for IPv6, or IMSI hex/string)
+- `timeoutMs` – SUPL request timeout in milliseconds (default `20000`)
+- `maxRetries` – transient retry count after timeout/socket failure (default `1`)
+- `retryDelayMs` – delay between retries in milliseconds (default `2000`)
+- `minRequestIntervalMs` – minimum interval between assistance requests (default `30000`)
+- `assistanceTtlMs` – skip new requests while last injected assistance is younger than this TTL (default `0`, disabled)
+- `cellType` – LocationId cell type (`lte`, default `lte`)
+- `mcc`, `mnc`, `cellId`, `physCellId`, `tac` – optional LTE cell identity fields used in SUPL START/POSINIT
+- `requestAlmanac`, `requestUtcModel`, `requestIonosphericModel`, `requestDgpsCorrections`, `requestReferenceLocation`, `requestReferenceTime`, `requestAcquisitionAssistance`, `requestRealTimeIntegrity`, `requestNavigationModel` – requested assistance data flags (default `true`)
+
+Example:
+
+```ini
+enabled=true
+suplHost=supl.openagps.net
+suplPort=7275
+useTls=true
+caCertificatesPath=/etc/ssl/certs/ca-certificates.crt
+```
 
 ### Authorization (allow/deny)
 

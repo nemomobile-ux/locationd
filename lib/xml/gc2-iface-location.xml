@@ -1,0 +1,13 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+"http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node>
+  <interface name="org.freedesktop.GeoClue2.Location">
+    <property name="Latitude" type="d" access="read"/>
+    <property name="Longitude" type="d" access="read"/>
+    <property name="Accuracy" type="d" access="read"/>
+    <property name="Altitude" type="d" access="read"/>
+    <property name="Speed" type="d" access="read"/>
+    <property name="Heading" type="d" access="read"/>
+    <property name="Timestamp" type="(tt)" access="read"/>
+  </interface>
+</node>

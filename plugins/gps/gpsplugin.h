@@ -20,17 +20,20 @@
 #ifndef GPSPLUGIN_H
 #define GPSPLUGIN_H
 
+#include "iagpsassistance.h"
 #include "ilocationprovider.h"
 #include "nmeaparser.h"
+#include <QByteArray>
+#include <QList>
 #include <QObject>
 #include <QString>
 #include <QTimer>
 #include <QVector>
 
-class GPSProvider : public ILocationProvider {
+class GPSProvider : public ILocationProvider, public IAgpsAssistance {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID "org.nemomobile.locationd.ILocationProvider")
-    Q_INTERFACES(ILocationProvider)
+    Q_INTERFACES(ILocationProvider IAgpsAssistance)
 
 public:
     explicit GPSProvider(QObject* parent = nullptr);
@@ -49,6 +52,10 @@ public:
     SatellitesInfo satellites() const override { return m_satellites; }
     QDateTime lastUpdate() const override { return m_lastUpdate; }
 
+    bool injectAssistanceData(const QByteArray& data) override;
+    bool injectAssistanceData(const QByteArray& data, const QString& payloadType) override;
+    bool handlesSuplInternally() const override { return m_handlesSuplInternally; }
+
 public slots:
     void requestLocationUpdate() override;
 
@@ -64,6 +71,8 @@ private:
     QString m_wakeupCommand;
     QString m_sleepCommand;
     bool m_active = false;
+    bool m_handlesSuplInternally = false;
+    bool m_allowAssistanceInjection = true;
 
     QGeoCoordinate m_coordinate;
     double m_speed = 0.0;

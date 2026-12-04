@@ -18,6 +18,7 @@
  */
 
 #include "pluginmanager.h"
+#include "iagpscellinfo.h"
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDebug>
@@ -30,6 +31,7 @@
 
 PluginManager::PluginManager(QObject* parent)
     : QObject(parent)
+    , m_agpsManager(new AgpsManager(this))
 {
     connect(QDBusConnection::sessionBus().interface(), &QDBusConnectionInterface::serviceOwnerChanged,
         this, &PluginManager::onNameOwnerChanged);
@@ -58,16 +60,36 @@ void PluginManager::loadPlugins(const QString& path)
         }
 
         auto provider = qobject_cast<ILocationProvider*>(pluginObj);
-        if (!provider) {
-            qWarning() << "Plugin is not ILocationProvider:" << fullPath;
-            loader.unload();
+        if (provider) {
+            qInfo() << "Loaded provider:" << provider->metaObject()->className();
+            connect(provider, &ILocationProvider::positionUpdated, this, &PluginManager::getProviderPosition);
+            m_providers.append(provider);
+            m_agpsManager->registerSink(pluginObj);
+            m_agpsManager->registerCellInfoSource(pluginObj);
             continue;
         }
 
-        qInfo() << "Loaded provider:" << provider->metaObject()->className();
-        connect(provider, &ILocationProvider::positionUpdated, this, &PluginManager::getProviderPosition);
+        auto rev = qobject_cast<IReverseGeocodeProvider*>(pluginObj);
+        if (rev) {
+            if (!m_reverseGeocodeProvider) {
+                qInfo() << "Loaded reverse geocode provider:" << rev->metaObject()->className();
+                m_reverseGeocodeProvider = rev;
+                m_agpsManager->registerSink(pluginObj);
+            } else {
+                qWarning() << "Reverse geocode provider already loaded, ignoring:" << fullPath;
+                loader.unload();
+            }
+            continue;
+        }
 
-        m_providers.append(provider);
+        if (qobject_cast<IAgpsAssistance*>(pluginObj)) {
+            qInfo() << "Loaded AGPS assistance sink:" << pluginObj->metaObject()->className();
+            m_agpsManager->registerSink(pluginObj);
+            continue;
+        }
+
+        qWarning() << "Plugin is not a supported provider type:" << fullPath;
+        loader.unload();
     }
 }
 
@@ -82,6 +104,7 @@ void PluginManager::setActive(bool active)
         foreach (ILocationProvider* p, m_providers) {
             p->setActive(true);
         }
+        m_agpsManager->requestAssistance();
         getProviderPosition();
     } else {
         foreach (ILocationProvider* p, m_providers) {

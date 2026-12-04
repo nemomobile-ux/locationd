@@ -185,13 +185,37 @@ int LocationDaemonPositionResolver::GetVelocity(int& timestamp, double& speed, d
     return 1 | 2; // speed | direction
 }
 
+QVariantMap LocationDaemonPositionResolver::PositionToAddress(double latitude, double longitude, Accuracy position_accuracy, Accuracy& address_accuracy)
+{
+    Q_UNUSED(position_accuracy)
+    if (m_pluginManager && m_pluginManager->reverseGeocodeProvider()) {
+        return m_pluginManager->reverseGeocodeProvider()->reverseGeocode(latitude, longitude, address_accuracy);
+    }
+    address_accuracy = Accuracy();
+    return QVariantMap();
+}
+
 int LocationDaemonPositionResolver::GetAddress(QVariantMap& address, Accuracy& accuracy)
 {
-    QVariantMap addressMap;
-    addressMap["Country"] = "USSR";
-    address = addressMap;
-    accuracy = Accuracy();
-    return 1;
+    QGeoCoordinate coord = m_lastCoord;
+    if (!coord.isValid() && m_pluginManager->hasPosition()) {
+        coord = m_pluginManager->lastCoordinate();
+    }
+    if (!coord.isValid()) {
+        address.clear();
+        accuracy = Accuracy();
+        return 0;
+    }
+
+    if (m_lastAddress.isEmpty()) {
+        if (m_pluginManager && m_pluginManager->reverseGeocodeProvider()) {
+            m_lastAddress = m_pluginManager->reverseGeocodeProvider()->reverseGeocode(coord.latitude(), coord.longitude(), m_lastAddressAccuracy);
+        }
+    }
+
+    address = m_lastAddress;
+    accuracy = m_lastAddressAccuracy;
+    return m_lastUpdate.isValid() ? m_lastUpdate.currentSecsSinceEpoch() : 0;
 }
 
 int LocationDaemonPositionResolver::GetLastSatellite(int& satellite_used, int& satellite_visible, QList<int>& used_prn, QList<QGeoSatelliteInfo>& sat_info)
@@ -250,6 +274,7 @@ void LocationDaemonPositionResolver::onProviderPositionUpdated()
         m_lastAccuracy = accuracy;
         m_lastCoord = coord;
         m_lastUpdate = update;
+        m_lastAddress.clear();
 
                // TODO fix me!
         int feelds = Latitude | Longitude | Altitude;

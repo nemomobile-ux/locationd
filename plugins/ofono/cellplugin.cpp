@@ -166,3 +166,25 @@ void CellProvider::handleMLSResponse(double lat, double lon, int accuracy)
 
     qInfo() << "[CellProvider] Location updated via MLS:" << lat << lon << "accuracy:" << accuracy;
 }
+
+bool CellProvider::hasCellInfo() const
+{
+    return !m_cells.isEmpty() && m_cells.first().mobileCountryCode > 0;
+}
+
+SuplCodec::CellInfo CellProvider::cellInfo() const
+{
+    SuplCodec::CellInfo info;
+    if (m_cells.isEmpty())
+        return info;
+
+    const CellTower& c = m_cells.first();
+    info.type = SuplCodec::CellInfo::Lte;
+    info.mcc = static_cast<quint16>(qMax(0, c.mobileCountryCode));
+    info.mnc = static_cast<quint16>(qMax(0, c.mobileNetworkCode));
+    info.cellId = static_cast<quint32>(qMax(0, c.cellId));
+    info.trackingAreaCode = static_cast<quint16>(qMax(0, c.locationAreaCode));
+    info.physCellId = 0;
+    info.hasMcc = c.mobileCountryCode > 0;
+    return info;
+}
