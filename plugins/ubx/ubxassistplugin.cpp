@@ -63,10 +63,12 @@ void UbxAssistPlugin::loadConfig()
 
     bool ok = false;
     const uint cls = settings.value("ubxClass", QStringLiteral("0x13")).toString().toUInt(&ok, 0);
-    if (ok) m_ubxClass = static_cast<quint8>(cls & 0xff);
+    if (ok)
+        m_ubxClass = static_cast<quint8>(cls & 0xff);
     ok = false;
     const uint id = settings.value("ubxId", QStringLiteral("0x00")).toString().toUInt(&ok, 0);
-    if (ok) m_ubxId = static_cast<quint8>(id & 0xff);
+    if (ok)
+        m_ubxId = static_cast<quint8>(id & 0xff);
 }
 
 bool UbxAssistPlugin::injectAssistanceData(const QByteArray& data)

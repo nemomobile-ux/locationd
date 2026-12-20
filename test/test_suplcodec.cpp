@@ -2,8 +2,7 @@
 
 #include "suplcodec.h"
 
-class TestSuplCodec : public QObject
-{
+class TestSuplCodec : public QObject {
     Q_OBJECT
 
 private slots:
@@ -177,7 +176,7 @@ void TestSuplCodec::decodeInvalidData()
     SuplCodec::DecodedPdu decoded = SuplCodec::decodePdu(QByteArray::fromHex("deadbeef"));
     // Should not crash; may be invalid or partially decoded.
     QVERIFY(!decoded.valid || decoded.messageType == SuplCodec::UlpMessageType::Unknown
-            || decoded.length > 0);
+        || decoded.length > 0);
 }
 
 void TestSuplCodec::decodeEmptyData()
@@ -214,7 +213,8 @@ void TestSuplCodec::goldenHexRegression()
     QCOMPARE(SuplCodec::buildSuplStart(sid).toHex(), QByteArray("002102000604b814020e98040400020200020200800a20012a8a8a8a3db1310000"));
     QCOMPARE(SuplCodec::buildSuplResponse(sid).toHex(), QByteArray("00070200060800"));
     QCOMPARE(SuplCodec::buildSuplPosInit(sid).toHex(), QByteArray("00230200060d17028041d30080800040400040400ffa00288004aa2a2a28f6c4c40000"));
-    QList<QByteArray> lpp; lpp << QByteArray::fromHex("deadbeef");
+    QList<QByteArray> lpp;
+    lpp << QByteArray::fromHex("deadbeef");
     QCOMPARE(SuplCodec::buildSuplPos(sid, lpp).toHex(), QByteArray("000f02000610800740001ef56df778"));
     QCOMPARE(SuplCodec::buildSuplPosAck(sid).toHex(), QByteArray("000e020006108006400014904000"));
     QCOMPARE(SuplCodec::buildSuplEnd(sid).toHex(), QByteArray("00070200061400"));

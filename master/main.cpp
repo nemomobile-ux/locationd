@@ -71,8 +71,8 @@ int main(int argc, char* argv[])
     } else {
         GeoClue2Manager* geoClue2Manager = new GeoClue2Manager(pluginManager);
         if (!bus.registerObject(QStringLiteral("/org/freedesktop/GeoClue2/Manager"),
-                                geoClue2Manager,
-                                QDBusConnection::ExportAllContents)) {
+                geoClue2Manager,
+                QDBusConnection::ExportAllContents)) {
             qWarning() << "Failed to register GeoClue2 Manager object:" << bus.lastError().message();
         } else {
             qInfo() << "GeoClue2 Manager service started";

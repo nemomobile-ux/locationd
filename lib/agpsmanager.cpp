@@ -57,7 +57,8 @@ void AgpsManager::loadConfig()
             const QStringList parts = setIdValue.split('.');
             QByteArray ip;
             if (parts.size() == 4) {
-                for (const QString& p : parts) ip.append(static_cast<char>(p.toUInt() & 0xff));
+                for (const QString& p : parts)
+                    ip.append(static_cast<char>(p.toUInt() & 0xff));
             } else {
                 ip = QByteArray::fromHex(setIdValue.toLatin1());
             }

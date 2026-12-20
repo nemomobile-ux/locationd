@@ -19,18 +19,18 @@
 
 #include "locationdaemonclientresolver.h"
 #include "addressadaptor.h"
+#include "geoclueadaptor.h"
+#include "masterclientdaptor.h"
+#include "positionadaptor.h"
+#include "reversegeocodeadaptor.h"
+#include "satelliteadaptor.h"
+#include "velocityadaptor.h"
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QTextStream>
-#include "geoclueadaptor.h"
-#include "masterclientdaptor.h"
-#include "positionadaptor.h"
-#include "satelliteadaptor.h"
-#include "velocityadaptor.h"
-#include "reversegeocodeadaptor.h"
 
 LocationDaemonClientResolver::LocationDaemonClientResolver(PluginManager* pluginManager, QObject* parent)
     : QObject { parent }

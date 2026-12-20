@@ -20,8 +20,8 @@
 #ifndef GEOCLUE2LOCATION_H
 #define GEOCLUE2LOCATION_H
 
-#include <QObject>
 #include <QDateTime>
+#include <QObject>
 
 #include "geocluetypes.h"
 

@@ -39,7 +39,7 @@ QVariantMap NominatimProvider::reverseGeocode(double latitude, double longitude,
     addressAccuracy = Accuracy();
 
     QString baseUrl = qEnvironmentVariable("LOCATIOND_REVERSE_GEOCODE_URL",
-                                           "https://nominatim.openstreetmap.org/reverse");
+        "https://nominatim.openstreetmap.org/reverse");
     QUrl url(baseUrl);
     QUrlQuery query;
     query.addQueryItem("format", "jsonv2");
@@ -81,9 +81,8 @@ QVariantMap NominatimProvider::reverseGeocode(double latitude, double longitude,
     add("countrycode", addr.value("country_code"));
     add("region", addr.value("state"));
     add("county", addr.value("county"));
-    add("locality", addr.value("city").isString() ? addr.value("city")
-                  : addr.value("town").isString()  ? addr.value("town")
-                                                   : addr.value("village"));
+    add("locality", addr.value("city").isString() ? addr.value("city") : addr.value("town").isString() ? addr.value("town")
+                                                                                                       : addr.value("village"));
     add("postalcode", addr.value("postcode"));
     add("street", addr.value("road"));
     add("area", addr.value("suburb"));

@@ -1,14 +1,13 @@
-#include <QtTest/QtTest>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QtTest/QtTest>
 
 #include "suplclient.h"
 #include "suplcodec.h"
 
-class TestSuplClient : public QObject
-{
+class TestSuplClient : public QObject {
     Q_OBJECT
 
 private slots:

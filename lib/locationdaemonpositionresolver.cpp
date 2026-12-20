@@ -276,7 +276,7 @@ void LocationDaemonPositionResolver::onProviderPositionUpdated()
         m_lastUpdate = update;
         m_lastAddress.clear();
 
-               // TODO fix me!
+        // TODO fix me!
         int feelds = Latitude | Longitude | Altitude;
         emit PositionChanged(feelds, m_lastUpdate.currentSecsSinceEpoch(), coord.latitude(), coord.longitude(), coord.altitude(), m_lastAccuracy);
 

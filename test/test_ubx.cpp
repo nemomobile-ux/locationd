@@ -2,8 +2,7 @@
 
 #include "ubxcodec.h"
 
-class TestUbx : public QObject
-{
+class TestUbx : public QObject {
     Q_OBJECT
 
 private slots:
@@ -64,7 +63,7 @@ void TestUbx::buildMgaIniTimeUtcProducesFrame()
     QVERIFY(!frame.isEmpty());
     QCOMPARE(static_cast<quint8>(frame.at(2)), quint8(0x13)); // MGA
     QCOMPARE(static_cast<quint8>(frame.at(3)), quint8(0x40)); // INI-TIME_UTC
-    QCOMPARE(static_cast<quint8>(frame.at(4)), quint8(24));   // payload length
+    QCOMPARE(static_cast<quint8>(frame.at(4)), quint8(24)); // payload length
     QCOMPARE(static_cast<quint8>(frame.at(6 + 0)), quint8(0x10)); // type UTC
     QVERIFY(UbxCodec::isUbxFrame(frame));
 }

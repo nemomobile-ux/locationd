@@ -85,7 +85,6 @@ bool isUbxFrame(const QByteArray& data)
     return !extractFrames(data).isEmpty();
 }
 
-
 QByteArray buildMgaIniTimeUtc(const QDateTime& utc)
 {
     // UBX-MGA-INI-TIME_UTC (class 0x13, id 0x40), payload 24 bytes.
@@ -110,7 +109,7 @@ QByteArray buildMgaIniTimeUtc(const QDateTime& utc)
     putU1(0, 0x10); // type: UTC time
     putU1(1, 0x00); // version
     putU1(2, 0x00); // ref: none / external
-    putI1(3, 0);    // leapSecs unknown
+    putI1(3, 0); // leapSecs unknown
     putU2(4, static_cast<quint16>(t.date().year()));
     putU1(6, static_cast<quint8>(t.date().month()));
     putU1(7, static_cast<quint8>(t.date().day()));
@@ -118,10 +117,10 @@ QByteArray buildMgaIniTimeUtc(const QDateTime& utc)
     putU1(9, static_cast<quint8>(t.time().minute()));
     putU1(10, static_cast<quint8>(t.time().second()));
     putU1(11, 0x00); // reserved1
-    putU4(12, 0);    // ns
-    putU2(16, 10);   // tAccS (coarse)
-    putU2(18, 0);    // reserved2
-    putU4(20, 0);    // tAccNs
+    putU4(12, 0); // ns
+    putU2(16, 10); // tAccS (coarse)
+    putU2(18, 0); // reserved2
+    putU4(20, 0); // tAccNs
 
     return buildFrame(0x13, 0x40, p);
 }

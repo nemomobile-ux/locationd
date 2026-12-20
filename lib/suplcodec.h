@@ -26,23 +26,28 @@
 
 namespace SuplCodec {
 
-struct SessionId
-{
+struct SessionId {
     bool hasSetSessionId = false;
     quint16 setSessionId = 0;
     bool hasSetId = false;
     QByteArray setId; // raw bytes for IMSI/IP; simplified
-    enum SetIdType { NoSetId, Imsi, SetIpV4, SetIpV6 } setIdType = NoSetId;
+    enum SetIdType { NoSetId,
+        Imsi,
+        SetIpV4,
+        SetIpV6 } setIdType = NoSetId;
 
     bool hasSlpSessionId = false;
     QByteArray slpSessionId; // 4 bytes
     QByteArray slpId; // FQDN or IP
-    enum SlpIdType { NoSlpId, SlpIpV4, SlpIpV6, Fqdn } slpIdType = NoSlpId;
+    enum SlpIdType { NoSlpId,
+        SlpIpV4,
+        SlpIpV6,
+        Fqdn } slpIdType = NoSlpId;
 };
 
-struct CellInfo
-{
-    enum Type { NoCell, Lte } type = Lte;
+struct CellInfo {
+    enum Type { NoCell,
+        Lte } type = Lte;
     quint16 mcc = 0;
     quint16 mnc = 12;
     quint32 cellId = 0xA8A8A8A; // 28-bit EUTRA cell identity
@@ -51,8 +56,7 @@ struct CellInfo
     bool hasMcc = false;
 };
 
-struct Profile
-{
+struct Profile {
     CellInfo cellInfo;
     bool requestAlmanac = true;
     bool requestUtcModel = true;
@@ -75,8 +79,7 @@ enum class UlpMessageType {
     MsSUPLEND,
 };
 
-struct DecodedPdu
-{
+struct DecodedPdu {
     bool valid = false;
     quint16 length = 0;
     quint8 major = 0;
