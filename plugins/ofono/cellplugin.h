@@ -20,8 +20,8 @@
 #ifndef CELLPROVIDER_H
 #define CELLPROVIDER_H
 
-#include "ilocationprovider.h"
 #include "iagpscellinfo.h"
+#include "ilocationprovider.h"
 #include <QObject>
 #include <QTimer>
 #include <QVector>

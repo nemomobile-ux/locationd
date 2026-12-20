@@ -1,18 +1,17 @@
-#include <QtTest/QtTest>
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QFile>
 #include <QSslCertificate>
 #include <QSslConfiguration>
 #include <QSslKey>
 #include <QSslServer>
 #include <QSslSocket>
-#include <QFile>
+#include <QtTest/QtTest>
 
 #include "suplclient.h"
 #include "suplcodec.h"
 
-class TestSuplTls : public QObject
-{
+class TestSuplTls : public QObject {
     Q_OBJECT
 
 private slots:

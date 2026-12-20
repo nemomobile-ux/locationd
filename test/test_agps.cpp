@@ -1,16 +1,18 @@
-#include <QtTest/QtTest>
 #include <QTemporaryFile>
 #include <QTextStream>
+#include <QtTest/QtTest>
 
 #include "agpsmanager.h"
 #include "iagpsassistance.h"
 
-class MockAgpsSink : public QObject, public IAgpsAssistance
-{
+class MockAgpsSink : public QObject, public IAgpsAssistance {
     Q_OBJECT
     Q_INTERFACES(IAgpsAssistance)
 public:
-    explicit MockAgpsSink(QObject* parent = nullptr) : QObject(parent) { }
+    explicit MockAgpsSink(QObject* parent = nullptr)
+        : QObject(parent)
+    {
+    }
 
     bool injectAssistanceData(const QByteArray& data) override
     {
@@ -25,8 +27,7 @@ public:
     bool internal = false;
 };
 
-class TestAgps : public QObject
-{
+class TestAgps : public QObject {
     Q_OBJECT
 
 private slots:
@@ -114,8 +115,8 @@ void TestAgps::rateLimitsRequests()
     mgr.requestAssistance();
     QTRY_VERIFY_WITH_TIMEOUT(stateSpy.count() >= 1, 1000);
     QTRY_VERIFY_WITH_TIMEOUT(mgr.suplClient()->state() == SuplClient::State::Error
-                                 || mgr.suplClient()->state() == SuplClient::State::Idle,
-                             2000);
+            || mgr.suplClient()->state() == SuplClient::State::Idle,
+        2000);
     const int countAfterSettled = stateSpy.count();
 
     mgr.requestAssistance();

@@ -24,8 +24,7 @@
 
 namespace {
 
-class BitWriter
-{
+class BitWriter {
 public:
     void writeBit(bool value)
     {
@@ -126,8 +125,7 @@ private:
     int m_bitPos = 0;
 };
 
-class BitReader
-{
+class BitReader {
 public:
     explicit BitReader(const QByteArray& data)
         : m_data(data)
@@ -238,7 +236,8 @@ public:
             return false;
         if (!large) {
             quint64 v = 0;
-            if (!readBits(v, 6)) return false;
+            if (!readBits(v, 6))
+                return false;
             length = v + 1;
             return true;
         }
@@ -280,8 +279,10 @@ void writeSetId(BitWriter& w, const SuplCodec::SessionId& sid)
         w.writeOctets(sid.setId.left(16).leftJustified(16, '\0'));
     } else {
         QByteArray imsi = sid.setId;
-        if (imsi.size() < 3) imsi = QByteArray(3, '\0');
-        if (imsi.size() > 8) imsi = imsi.left(8);
+        if (imsi.size() < 3)
+            imsi = QByteArray(3, '\0');
+        if (imsi.size() > 8)
+            imsi = imsi.left(8);
         w.writeConstrainedWholeNumber(3, 0, 5);
         w.writeConstrainedWholeNumber(static_cast<quint64>(imsi.size()), 3, 8);
         w.writeOctets(imsi);
@@ -305,14 +306,18 @@ void writeSlpSessionId(BitWriter& w, const SuplCodec::SessionId& sid)
     if (sid.slpIdType == SuplCodec::SessionId::Fqdn) {
         w.writeConstrainedWholeNumber(1, 0, 1);
         QByteArray fqdn = sid.slpId;
-        if (fqdn.isEmpty()) fqdn = "localhost";
-        if (fqdn.size() > 255) fqdn = fqdn.left(255);
+        if (fqdn.isEmpty())
+            fqdn = "localhost";
+        if (fqdn.size() > 255)
+            fqdn = fqdn.left(255);
         w.writeConstrainedWholeNumber(static_cast<quint64>(fqdn.size()), 1, 255);
         static const QByteArray fqdnAlphabet = "-.0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
         for (char c : fqdn) {
             int idx = fqdnAlphabet.indexOf(c);
-            if (idx < 0) idx = fqdnAlphabet.indexOf('.');
-            if (idx < 0) idx = 0;
+            if (idx < 0)
+                idx = fqdnAlphabet.indexOf('.');
+            if (idx < 0)
+                idx = 0;
             w.writeBits(static_cast<quint64>(idx), 6);
         }
     } else {
@@ -320,12 +325,14 @@ void writeSlpSessionId(BitWriter& w, const SuplCodec::SessionId& sid)
         if (sid.slpIdType == SuplCodec::SessionId::SlpIpV6) {
             w.writeConstrainedWholeNumber(1, 0, 1);
             QByteArray ip = sid.slpId.left(16);
-            if (ip.size() < 16) ip = ip.leftJustified(16, '\0');
+            if (ip.size() < 16)
+                ip = ip.leftJustified(16, '\0');
             w.writeOctets(ip);
         } else {
             w.writeConstrainedWholeNumber(0, 0, 1);
             QByteArray ip = sid.slpId.left(4);
-            if (ip.size() < 4) ip = ip.leftJustified(4, '\0');
+            if (ip.size() < 4)
+                ip = ip.leftJustified(4, '\0');
             w.writeOctets(ip);
         }
     }
@@ -377,8 +384,10 @@ void writeLocationId(BitWriter& w, const SuplCodec::CellInfo& cell)
     // PLMN-Identity ::= SEQUENCE { mcc OPTIONAL, mnc }
     ext.writeBit(false); // mcc absent
     int mnc = static_cast<int>(c.mnc);
-    if (mnc < 0) mnc = 0;
-    if (mnc > 999) mnc = 999;
+    if (mnc < 0)
+        mnc = 0;
+    if (mnc > 999)
+        mnc = 999;
     const bool threeDigitMnc = mnc > 99;
     if (threeDigitMnc) {
         ext.writeConstrainedWholeNumber(3, 2, 3);
@@ -408,9 +417,9 @@ void writeLocationId(BitWriter& w, const SuplCodec::CellInfo& cell)
 void writePosTechnology(BitWriter& w)
 {
     w.writeBit(false); // no extension additions
-    w.writeBit(true);  // agpsSETassisted
-    w.writeBit(true);  // agpsSETBased
-    w.writeBit(true);  // autonomousGPS
+    w.writeBit(true); // agpsSETassisted
+    w.writeBit(true); // agpsSETBased
+    w.writeBit(true); // autonomousGPS
     w.writeBit(false); // aFLT
     w.writeBit(false); // eCID
     w.writeBit(false); // eOTD
@@ -421,7 +430,7 @@ void writePosProtocol(BitWriter& w)
 {
     w.writeBit(true); // extension bit (ver2-PosProtocol-extension present)
     w.writeBit(false); // tia801
-    w.writeBit(true);  // rrlp
+    w.writeBit(true); // rrlp
     w.writeBit(false); // rrc
 
     // Extension additions bitmap: 1 addition
@@ -431,11 +440,11 @@ void writePosProtocol(BitWriter& w)
     BitWriter ext;
     // Ver2-PosProtocol-extension: extensible, 4 optional root fields
     ext.writeBit(false); // extension bit (no extension additions)
-    ext.writeBit(true);  // posProtocolVersionRRLP present
+    ext.writeBit(true); // posProtocolVersionRRLP present
     ext.writeBit(false); // posProtocolVersionRRC absent
     ext.writeBit(false); // posProtocolVersionTIA801 absent
-    ext.writeBit(true);  // posProtocolVersionLPP present
-    ext.writeBit(true);  // lpp
+    ext.writeBit(true); // posProtocolVersionLPP present
+    ext.writeBit(true); // lpp
     auto writeVer3gpp = [&ext](quint8 maj, quint8 tech, quint8 ed) {
         ext.writeBit(false); // no extensions
         ext.writeConstrainedWholeNumber(maj, 0, 255);
@@ -450,9 +459,9 @@ void writePosProtocol(BitWriter& w)
 
 static void writePosProtocolDefault(BitWriter& w)
 {
-    w.writeBit(true);  // extension bit (ver2-PosProtocol-extension present)
+    w.writeBit(true); // extension bit (ver2-PosProtocol-extension present)
     w.writeBit(false); // tia801
-    w.writeBit(true);  // rrlp
+    w.writeBit(true); // rrlp
     w.writeBit(false); // rrc
 
     w.writeNormallySmallLength(1);
@@ -460,11 +469,11 @@ static void writePosProtocolDefault(BitWriter& w)
 
     BitWriter ext;
     ext.writeBit(false); // extension bit
-    ext.writeBit(true);  // posProtocolVersionRRLP present
+    ext.writeBit(true); // posProtocolVersionRRLP present
     ext.writeBit(false); // posProtocolVersionRRC absent
     ext.writeBit(false); // posProtocolVersionTIA801 absent
-    ext.writeBit(true);  // posProtocolVersionLPP present
-    ext.writeBit(true);  // lpp
+    ext.writeBit(true); // posProtocolVersionLPP present
+    ext.writeBit(true); // lpp
     auto writeVer3gpp = [&ext](quint8 maj, quint8 tech, quint8 ed) {
         ext.writeBit(false);
         ext.writeConstrainedWholeNumber(maj, 0, 255);
@@ -518,7 +527,7 @@ void writeSuplResponseBody(BitWriter& w)
 void writeSuplPosInitBody(BitWriter& w, const SuplCodec::Profile& profile)
 {
     w.writeBit(false); // extension bit (no extension additions)
-    w.writeBit(true);  // requestedAssistData present
+    w.writeBit(true); // requestedAssistData present
     w.writeBit(false); // position absent
     w.writeBit(false); // sUPLPOS absent
     w.writeBit(false); // ver absent
@@ -554,17 +563,19 @@ void writeSuplPosBody(BitWriter& w, const QList<QByteArray>& lppPayloads)
     BitWriter ext;
     // Ver2-PosPayLoad-extension: extensible, 2 optional root fields
     const bool hasLpp = !lppPayloads.isEmpty();
-    ext.writeBit(false);  // extension bit (no extension additions)
+    ext.writeBit(false); // extension bit (no extension additions)
     ext.writeBit(hasLpp); // lPPPayload present
-    ext.writeBit(false);  // tIA801Payload absent
+    ext.writeBit(false); // tIA801Payload absent
 
     if (hasLpp) {
         const int count = qMin(lppPayloads.size(), 3);
         ext.writeConstrainedWholeNumber(static_cast<quint64>(count), 1, 3);
         for (int i = 0; i < count; ++i) {
             QByteArray lpp = lppPayloads.at(i);
-            if (lpp.isEmpty()) lpp = QByteArray(1, '\0');
-            if (lpp.size() > 60000) lpp = lpp.left(60000);
+            if (lpp.isEmpty())
+                lpp = QByteArray(1, '\0');
+            if (lpp.size() > 60000)
+                lpp = lpp.left(60000);
             ext.writeConstrainedWholeNumber(static_cast<quint64>(lpp.size()), 1, 60000);
             ext.writeOctets(lpp);
         }
@@ -593,7 +604,7 @@ void writeSuplEndBody(BitWriter& w, bool withStatus, int statusCode)
 }
 
 QByteArray encodeUlpMessage(SuplCodec::UlpMessageType type, const SuplCodec::SessionId& sessionId,
-                            const std::function<void(BitWriter&)>& bodyWriter)
+    const std::function<void(BitWriter&)>& bodyWriter)
 {
     auto buildWithLength = [&](quint16 length) -> QByteArray {
         BitWriter w;
@@ -603,13 +614,27 @@ QByteArray encodeUlpMessage(SuplCodec::UlpMessageType type, const SuplCodec::Ses
 
         int rootIndex = 0;
         switch (type) {
-        case SuplCodec::UlpMessageType::MsSUPLINIT: rootIndex = 0; break;
-        case SuplCodec::UlpMessageType::MsSUPLSTART: rootIndex = 1; break;
-        case SuplCodec::UlpMessageType::MsSUPLRESPONSE: rootIndex = 2; break;
-        case SuplCodec::UlpMessageType::MsSUPLPOSINIT: rootIndex = 3; break;
-        case SuplCodec::UlpMessageType::MsSUPLPOS: rootIndex = 4; break;
-        case SuplCodec::UlpMessageType::MsSUPLEND: rootIndex = 5; break;
-        default: rootIndex = 1; break;
+        case SuplCodec::UlpMessageType::MsSUPLINIT:
+            rootIndex = 0;
+            break;
+        case SuplCodec::UlpMessageType::MsSUPLSTART:
+            rootIndex = 1;
+            break;
+        case SuplCodec::UlpMessageType::MsSUPLRESPONSE:
+            rootIndex = 2;
+            break;
+        case SuplCodec::UlpMessageType::MsSUPLPOSINIT:
+            rootIndex = 3;
+            break;
+        case SuplCodec::UlpMessageType::MsSUPLPOS:
+            rootIndex = 4;
+            break;
+        case SuplCodec::UlpMessageType::MsSUPLEND:
+            rootIndex = 5;
+            break;
+        default:
+            rootIndex = 1;
+            break;
         }
         w.writeBit(false); // no extension
         w.writeConstrainedWholeNumber(static_cast<quint64>(rootIndex), 0, 7);
@@ -626,65 +651,100 @@ QByteArray encodeUlpMessage(SuplCodec::UlpMessageType type, const SuplCodec::Ses
 bool decodeVersion(BitReader& r, quint8& maj, quint8& min, quint8& servind)
 {
     quint64 v = 0;
-    if (!r.readConstrainedWholeNumber(v, 0, 255)) return false; maj = static_cast<quint8>(v);
-    if (!r.readConstrainedWholeNumber(v, 0, 255)) return false; min = static_cast<quint8>(v);
-    if (!r.readConstrainedWholeNumber(v, 0, 255)) return false; servind = static_cast<quint8>(v);
+    if (!r.readConstrainedWholeNumber(v, 0, 255))
+        return false;
+    maj = static_cast<quint8>(v);
+    if (!r.readConstrainedWholeNumber(v, 0, 255))
+        return false;
+    min = static_cast<quint8>(v);
+    if (!r.readConstrainedWholeNumber(v, 0, 255))
+        return false;
+    servind = static_cast<quint8>(v);
     return true;
 }
 
 bool decodeSessionId(BitReader& r, SuplCodec::SessionId& sid)
 {
     bool hasSet = false, hasSlp = false;
-    if (!r.readBit(hasSet)) return false;
-    if (!r.readBit(hasSlp)) return false;
+    if (!r.readBit(hasSet))
+        return false;
+    if (!r.readBit(hasSlp))
+        return false;
     sid.hasSetSessionId = hasSet;
     sid.hasSlpSessionId = hasSlp;
     if (hasSet) {
         quint64 sessionId = 0;
-        if (!r.readConstrainedWholeNumber(sessionId, 0, 65535)) return false;
+        if (!r.readConstrainedWholeNumber(sessionId, 0, 65535))
+            return false;
         sid.setSessionId = static_cast<quint16>(sessionId);
         sid.hasSetId = true;
 
-        bool ext = false; if (!r.readBit(ext)) return false;
+        bool ext = false;
+        if (!r.readBit(ext))
+            return false;
         quint64 idx = 0;
         if (!ext) {
-            if (!r.readConstrainedWholeNumber(idx, 0, 5)) return false;
+            if (!r.readConstrainedWholeNumber(idx, 0, 5))
+                return false;
             if (idx == 3) {
                 sid.setIdType = SuplCodec::SessionId::Imsi;
-                quint64 len = 0; if (!r.readConstrainedWholeNumber(len, 3, 8)) return false;
+                quint64 len = 0;
+                if (!r.readConstrainedWholeNumber(len, 3, 8))
+                    return false;
                 r.readOctets(sid.setId, static_cast<int>(len));
             } else if (idx == 5) {
-                quint64 ipIdx = 0; if (!r.readConstrainedWholeNumber(ipIdx, 0, 1)) return false;
+                quint64 ipIdx = 0;
+                if (!r.readConstrainedWholeNumber(ipIdx, 0, 1))
+                    return false;
                 sid.setIdType = ipIdx == 0 ? SuplCodec::SessionId::SetIpV4 : SuplCodec::SessionId::SetIpV6;
                 r.readOctets(sid.setId, ipIdx == 0 ? 4 : 16);
             } else if (idx == 0 || idx == 1) {
-                quint64 len = 0; r.readConstrainedWholeNumber(len, 1, 8); QByteArray b; r.readOctets(b, static_cast<int>(len));
+                quint64 len = 0;
+                r.readConstrainedWholeNumber(len, 1, 8);
+                QByteArray b;
+                r.readOctets(b, static_cast<int>(len));
             } else if (idx == 2) {
-                quint64 bits = 0; r.readBits(bits, 34);
+                quint64 bits = 0;
+                r.readBits(bits, 34);
             } else if (idx == 4) {
-                quint64 len = 0; r.readLengthDeterminant(len); QByteArray b; r.readOctets(b, static_cast<int>(len));
+                quint64 len = 0;
+                r.readLengthDeterminant(len);
+                QByteArray b;
+                r.readOctets(b, static_cast<int>(len));
             }
         } else {
-            QByteArray b; r.readOctetString(b);
+            QByteArray b;
+            r.readOctetString(b);
         }
     }
     if (hasSlp) {
-        QByteArray slpSess; if (!r.readOctets(slpSess, 4)) return false;
+        QByteArray slpSess;
+        if (!r.readOctets(slpSess, 4))
+            return false;
         sid.slpSessionId = slpSess;
-        bool ext = false; if (!r.readBit(ext)) return false;
-        quint64 idx = 0; if (!r.readConstrainedWholeNumber(idx, 0, 1)) return false;
+        bool ext = false;
+        if (!r.readBit(ext))
+            return false;
+        quint64 idx = 0;
+        if (!r.readConstrainedWholeNumber(idx, 0, 1))
+            return false;
         if (idx == 0) {
-            quint64 ipIdx = 0; if (!r.readConstrainedWholeNumber(ipIdx, 0, 1)) return false;
+            quint64 ipIdx = 0;
+            if (!r.readConstrainedWholeNumber(ipIdx, 0, 1))
+                return false;
             sid.slpIdType = ipIdx == 0 ? SuplCodec::SessionId::SlpIpV4 : SuplCodec::SessionId::SlpIpV6;
             r.readOctets(sid.slpId, ipIdx == 0 ? 4 : 16);
         } else {
             sid.slpIdType = SuplCodec::SessionId::Fqdn;
-            quint64 len = 0; if (!r.readConstrainedWholeNumber(len, 1, 255)) return false;
+            quint64 len = 0;
+            if (!r.readConstrainedWholeNumber(len, 1, 255))
+                return false;
             static const char fqdnAlphabet[] = "-.0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
             sid.slpId.clear();
             for (quint64 i = 0; i < len; ++i) {
                 quint64 ch = 0;
-                if (!r.readBits(ch, 6)) return false;
+                if (!r.readBits(ch, 6))
+                    return false;
                 sid.slpId.append(ch < 64 ? fqdnAlphabet[ch] : '?');
             }
         }
@@ -748,7 +808,9 @@ DecodedPdu decodePdu(const QByteArray& data)
     quint8 maj = 0, min = 0, serv = 0;
     if (!decodeVersion(r, maj, min, serv))
         return out;
-    out.major = maj; out.minor = min; out.servind = serv;
+    out.major = maj;
+    out.minor = min;
+    out.servind = serv;
 
     if (!decodeSessionId(r, out.sessionId))
         return out;
@@ -768,13 +830,27 @@ DecodedPdu decodePdu(const QByteArray& data)
         return out;
 
     switch (msgIdx) {
-    case 0: out.messageType = UlpMessageType::MsSUPLINIT; break;
-    case 1: out.messageType = UlpMessageType::MsSUPLSTART; break;
-    case 2: out.messageType = UlpMessageType::MsSUPLRESPONSE; break;
-    case 3: out.messageType = UlpMessageType::MsSUPLPOSINIT; break;
-    case 4: out.messageType = UlpMessageType::MsSUPLPOS; break;
-    case 5: out.messageType = UlpMessageType::MsSUPLEND; break;
-    default: out.messageType = UlpMessageType::Unknown; break;
+    case 0:
+        out.messageType = UlpMessageType::MsSUPLINIT;
+        break;
+    case 1:
+        out.messageType = UlpMessageType::MsSUPLSTART;
+        break;
+    case 2:
+        out.messageType = UlpMessageType::MsSUPLRESPONSE;
+        break;
+    case 3:
+        out.messageType = UlpMessageType::MsSUPLPOSINIT;
+        break;
+    case 4:
+        out.messageType = UlpMessageType::MsSUPLPOS;
+        break;
+    case 5:
+        out.messageType = UlpMessageType::MsSUPLEND;
+        break;
+    default:
+        out.messageType = UlpMessageType::Unknown;
+        break;
     }
 
     if (out.messageType == UlpMessageType::MsSUPLPOS) {
@@ -784,7 +860,10 @@ DecodedPdu decodePdu(const QByteArray& data)
                 // skip extension additions bitmap - we only expect none relevant
                 quint64 bitmapLen = 0;
                 if (r.readNormallySmallLength(bitmapLen)) {
-                    for (quint64 i = 0; i < bitmapLen; ++i) { bool b=false; r.readBit(b); }
+                    for (quint64 i = 0; i < bitmapLen; ++i) {
+                        bool b = false;
+                        r.readBit(b);
+                    }
                 }
             }
             bool payloadExt = false;
@@ -800,7 +879,10 @@ DecodedPdu decodePdu(const QByteArray& data)
                                 if (ext2) {
                                     quint64 bm = 0;
                                     if (er.readNormallySmallLength(bm)) {
-                                        for (quint64 i = 0; i < bm; ++i) { bool b=false; er.readBit(b); }
+                                        for (quint64 i = 0; i < bm; ++i) {
+                                            bool b = false;
+                                            er.readBit(b);
+                                        }
                                     }
                                 }
                                 if (hasLpp) {
@@ -808,9 +890,11 @@ DecodedPdu decodePdu(const QByteArray& data)
                                     if (er.readConstrainedWholeNumber(count, 1, 3)) {
                                         for (quint64 i = 0; i < count; ++i) {
                                             quint64 len = 0;
-                                            if (!er.readConstrainedWholeNumber(len, 1, 60000)) break;
+                                            if (!er.readConstrainedWholeNumber(len, 1, 60000))
+                                                break;
                                             QByteArray lpp;
-                                            if (!er.readOctets(lpp, static_cast<int>(len))) break;
+                                            if (!er.readOctets(lpp, static_cast<int>(len)))
+                                                break;
                                             out.lppPayloads.append(lpp);
                                         }
                                     }
@@ -819,7 +903,8 @@ DecodedPdu decodePdu(const QByteArray& data)
                         }
                     } else {
                         // unknown extension addition - consume as open type
-                        QByteArray skip; r.readOctetString(skip);
+                        QByteArray skip;
+                        r.readOctetString(skip);
                     }
                 } else {
                     quint64 rootIdx = 0;
@@ -844,7 +929,10 @@ DecodedPdu decodePdu(const QByteArray& data)
             if (hasExt) {
                 quint64 bm = 0;
                 if (r.readNormallySmallLength(bm)) {
-                    for (quint64 i = 0; i < bm; ++i) { bool b=false; r.readBit(b); }
+                    for (quint64 i = 0; i < bm; ++i) {
+                        bool b = false;
+                        r.readBit(b);
+                    }
                 }
             }
             if (!hasPos && hasStatus) {

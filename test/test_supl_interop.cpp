@@ -2,8 +2,7 @@
 
 #include "suplclient.h"
 
-class TestSuplInterop : public QObject
-{
+class TestSuplInterop : public QObject {
     Q_OBJECT
 
 private slots:
