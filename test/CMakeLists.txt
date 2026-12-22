@@ -39,3 +39,19 @@ target_include_directories(test_supl_interop PRIVATE ${CMAKE_SOURCE_DIR}/lib)
 target_link_libraries(test_supl_interop PRIVATE Qt6::Core Qt6::Network Qt6::Test location)
 
 add_test(NAME supl_interop COMMAND test_supl_interop)
+
+# Provider plugin named like the GPS plugin, for the gps\enabled setting
+add_library(test_fakeprovider MODULE fakeprovider/fakeprovider.h)
+set_target_properties(test_fakeprovider PROPERTIES
+    OUTPUT_NAME gps
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/fakeplugins)
+target_include_directories(test_fakeprovider PRIVATE ${CMAKE_SOURCE_DIR}/lib)
+target_link_libraries(test_fakeprovider PRIVATE Qt6::Core Qt6::Positioning location)
+
+add_executable(test_locationsettings test_locationsettings.cpp)
+target_include_directories(test_locationsettings PRIVATE ${CMAKE_SOURCE_DIR}/lib)
+target_compile_definitions(test_locationsettings PRIVATE FAKE_PLUGIN_DIR="${CMAKE_CURRENT_BINARY_DIR}/fakeplugins")
+target_link_libraries(test_locationsettings PRIVATE Qt6::Core Qt6::Test location)
+add_dependencies(test_locationsettings test_fakeprovider)
+
+add_test(NAME locationsettings COMMAND test_locationsettings)
