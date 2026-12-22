@@ -302,6 +302,12 @@ void LocationDaemonPositionResolver::onProviderPositionUpdated()
 
 void LocationDaemonPositionResolver::onBestProviderChanged()
 {
+    // Location or the provider was switched off in the settings
+    if (!m_pluginManager->bestProvider() && !m_pluginManager->hasPosition()) {
+        m_lastCoord = QGeoCoordinate();
+        m_lastAddress.clear();
+    }
+
     QString name = "NemoMobile location daemon";
     QString description = "NemoMobile Location provider";
     QString service = "org.freedesktop.Geoclue.Master";

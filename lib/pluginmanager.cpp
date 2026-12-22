@@ -23,6 +23,7 @@
 #include <QDBusConnectionInterface>
 #include <QDebug>
 #include <QDir>
+#include <QFileInfo>
 #include <QPluginLoader>
 
 #ifdef ENABLE_MCE_DSME
@@ -32,7 +33,11 @@
 PluginManager::PluginManager(QObject* parent)
     : QObject(parent)
     , m_agpsManager(new AgpsManager(this))
+    , m_settings(new LocationSettings(
+          qEnvironmentVariable("LOCATIOND_SETTINGS_FILE", "/var/lib/location/location.conf"), this))
 {
+    connect(m_settings, &LocationSettings::changed, this, &PluginManager::applySettings);
+
     connect(QDBusConnection::sessionBus().interface(), &QDBusConnectionInterface::serviceOwnerChanged,
         this, &PluginManager::onNameOwnerChanged);
 
@@ -64,6 +69,12 @@ void PluginManager::loadPlugins(const QString& path)
             qInfo() << "Loaded provider:" << provider->metaObject()->className();
             connect(provider, &ILocationProvider::positionUpdated, this, &PluginManager::getProviderPosition);
             m_providers.append(provider);
+            // Settings name of the provider: libgps.so is "gps"
+            QString name = QFileInfo(fullPath).baseName();
+            if (name.startsWith(QStringLiteral("lib"))) {
+                name.remove(0, 3);
+            }
+            m_providerNames.insert(provider, name);
             m_agpsManager->registerSink(pluginObj);
             m_agpsManager->registerCellInfoSource(pluginObj);
             continue;
@@ -102,9 +113,11 @@ void PluginManager::setActive(bool active)
     m_active = active;
     if (active) {
         foreach (ILocationProvider* p, m_providers) {
-            p->setActive(true);
+            p->setActive(providerEnabled(p));
         }
-        m_agpsManager->requestAssistance();
+        if (m_settings->locationEnabled()) {
+            m_agpsManager->requestAssistance();
+        }
         getProviderPosition();
     } else {
         foreach (ILocationProvider* p, m_providers) {
@@ -131,6 +144,9 @@ void PluginManager::getProviderPosition()
     ILocationProvider* best = nullptr;
 
     for (ILocationProvider* p : m_providers) {
+        if (!providerEnabled(p)) {
+            continue;
+        }
         if (!p->isAvailable()) {
             qDebug() << p->metaObject()->className() << "is not available";
             continue;
@@ -164,6 +180,23 @@ void PluginManager::getProviderPosition()
             emit providerPositionUpdated();
         }
     }
+}
+
+bool PluginManager::providerEnabled(ILocationProvider* provider) const
+{
+    return m_settings->providerEnabled(m_providerNames.value(provider));
+}
+
+void PluginManager::applySettings()
+{
+    // Forget the position of a provider that was switched off
+    m_bestProvider = nullptr;
+    m_lastCoord = QGeoCoordinate();
+
+    if (m_active) {
+        setActive(true);
+    }
+    emit bestProviderChanged();
 }
 
 void PluginManager::onNameOwnerChanged(const QString& name, const QString& oldOwner, const QString& newOwner)

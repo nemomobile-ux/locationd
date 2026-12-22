@@ -23,6 +23,8 @@
 #include "agpsmanager.h"
 #include "ilocationprovider.h"
 #include "ireversegeocodeprovider.h"
+#include "locationsettings.h"
+#include <QHash>
 #include <QList>
 #include <QObject>
 
@@ -48,9 +50,12 @@ signals:
 private slots:
     void onNameOwnerChanged(const QString& name, const QString& oldOwner, const QString& newOwner);
     void getProviderPosition();
+    void applySettings();
 
 private:
     QList<ILocationProvider*> m_providers;
+    QHash<ILocationProvider*, QString> m_providerNames;
+    LocationSettings* m_settings = nullptr;
     ILocationProvider* m_bestProvider = nullptr;
     IReverseGeocodeProvider* m_reverseGeocodeProvider = nullptr;
     AgpsManager* m_agpsManager = nullptr;
@@ -65,6 +70,7 @@ private:
 
     void activateProviders();
     void deactivateProviders();
+    bool providerEnabled(ILocationProvider* provider) const;
 };
 
 #endif // PLUGINMANAGER_H
