@@ -55,3 +55,20 @@ target_link_libraries(test_locationsettings PRIVATE Qt6::Core Qt6::Test location
 add_dependencies(test_locationsettings test_fakeprovider)
 
 add_test(NAME locationsettings COMMAND test_locationsettings)
+
+add_executable(test_geolocateclient test_geolocateclient.cpp httpstub.h)
+target_link_libraries(test_geolocateclient PRIVATE Qt6::Core Qt6::Network Qt6::Positioning Qt6::Test location)
+add_test(NAME geolocateclient COMMAND test_geolocateclient)
+
+# The plugin sources are built into the tests to reach their request builders
+add_executable(test_wifiplugin test_wifiplugin.cpp httpstub.h ${CMAKE_SOURCE_DIR}/plugins/wifi/wifiplugin.cpp
+    ${CMAKE_SOURCE_DIR}/plugins/wifi/wifiplugin.h)
+target_include_directories(test_wifiplugin PRIVATE ${CMAKE_SOURCE_DIR}/plugins/wifi)
+target_link_libraries(test_wifiplugin PRIVATE Qt6::Core Qt6::DBus Qt6::Network Qt6::Positioning Qt6::Test location)
+add_test(NAME wifiplugin COMMAND dbus-run-session -- $<TARGET_FILE:test_wifiplugin>)
+
+add_executable(test_cellplugin test_cellplugin.cpp httpstub.h ${CMAKE_SOURCE_DIR}/plugins/ofono/cellplugin.cpp
+    ${CMAKE_SOURCE_DIR}/plugins/ofono/cellplugin.h)
+target_include_directories(test_cellplugin PRIVATE ${CMAKE_SOURCE_DIR}/plugins/ofono)
+target_link_libraries(test_cellplugin PRIVATE Qt6::Core Qt6::DBus Qt6::Network Qt6::Positioning Qt6::Test location)
+add_test(NAME cellplugin COMMAND dbus-run-session -- $<TARGET_FILE:test_cellplugin>)

@@ -27,6 +27,7 @@ qt_add_dbus_adaptor(GENERATED_SOURCES xml/gc-iface-reverse-geocode-full.xml loca
 set(SRCS
     pluginmanager.cpp
     locationsettings.cpp
+    geolocateclient.cpp
     agpsmanager.cpp
     suplclient.cpp
     suplcodec.cpp
@@ -54,6 +55,7 @@ endif()
 set(HEADERS
     pluginmanager.h
     locationsettings.h
+    geolocateclient.h
     agpsmanager.h
     suplclient.h
     suplcodec.h

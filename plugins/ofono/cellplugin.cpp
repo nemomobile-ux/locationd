@@ -26,13 +26,16 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 
 CellProvider::CellProvider(QObject* parent)
     : ILocationProvider(parent)
 {
+    m_timer.setInterval(60000);
+    connect(&m_timer, &QTimer::timeout, this, &CellProvider::requestLocationUpdate);
+    connect(&m_client, &GeolocateClient::positionReceived, this, &CellProvider::handlePosition);
+    connect(&m_client, &GeolocateClient::failed, this, [](const QString& errorString) {
+        qWarning() << "CellProvider: geolocate request failed:" << errorString;
+    });
 }
 
 CellProvider::~CellProvider()
@@ -41,6 +44,16 @@ CellProvider::~CellProvider()
 
 void CellProvider::setActive(bool active)
 {
+    if (active == m_timer.isActive()) {
+        return;
+    }
+    if (active) {
+        m_timer.start();
+        requestLocationUpdate();
+    } else {
+        m_timer.stop();
+        m_available = false;
+    }
 }
 
 void CellProvider::requestLocationUpdate()
@@ -53,7 +66,53 @@ void CellProvider::requestLocationUpdate()
         return;
     }
 
-    queryMLS();
+    m_client.query(request(m_cells));
+}
+
+bool CellProvider::cellFromRegistration(const QVariantMap& properties, CellTower& cell)
+{
+    if (!properties.contains("CellId")) {
+        return false;
+    }
+
+    cell.cellId = properties["CellId"].toInt();
+    cell.locationAreaCode = properties["LocationAreaCode"].toInt();
+    cell.mobileCountryCode = properties["MobileCountryCode"].toString().toInt();
+    cell.mobileNetworkCode = properties["MobileNetworkCode"].toString().toInt();
+
+    // oFono technology names to the radio types of the geolocate API
+    const QString technology = properties.value("Technology").toString();
+    if (technology == "gsm" || technology == "gprs" || technology == "edge") {
+        cell.radioType = "gsm";
+    } else if (technology == "umts" || technology.startsWith("hs")) {
+        cell.radioType = "wcdma";
+    } else if (technology == "lte") {
+        cell.radioType = "lte";
+    } else {
+        cell.radioType.clear();
+    }
+    return true;
+}
+
+QJsonObject CellProvider::request(const QVector<CellTower>& cells)
+{
+    QJsonArray towers;
+    for (const CellTower& t : cells) {
+        QJsonObject c;
+        c["cellId"] = t.cellId;
+        c["locationAreaCode"] = t.locationAreaCode;
+        c["mobileCountryCode"] = t.mobileCountryCode;
+        c["mobileNetworkCode"] = t.mobileNetworkCode;
+        if (!t.radioType.isEmpty()) {
+            c["radioType"] = t.radioType;
+        }
+        towers.append(c);
+    }
+
+    QJsonObject root;
+    root["considerIp"] = false;
+    root["cellTowers"] = towers;
+    return root;
 }
 
 void CellProvider::fetchCellData()
@@ -66,12 +125,25 @@ void CellProvider::fetchCellData()
         "org.ofono.Manager",
         QDBusConnection::systemBus());
 
-    QDBusReply<QList<QDBusObjectPath>> modems = manager.call("GetModems");
-
-    if (!modems.isValid())
+    // GetModems gives the path and the properties of each modem
+    QDBusMessage modems = manager.call("GetModems");
+    if (modems.type() != QDBusMessage::ReplyMessage || modems.arguments().isEmpty())
         return;
 
-    for (const QDBusObjectPath& path : modems.value()) {
+    QList<QDBusObjectPath> paths;
+    const QDBusArgument modemList = modems.arguments().constFirst().value<QDBusArgument>();
+    modemList.beginArray();
+    while (!modemList.atEnd()) {
+        QDBusObjectPath path;
+        QVariantMap properties;
+        modemList.beginStructure();
+        modemList >> path >> properties;
+        modemList.endStructure();
+        paths.append(path);
+    }
+    modemList.endArray();
+
+    for (const QDBusObjectPath& path : paths) {
         QDBusInterface netreg(
             "org.ofono",
             path.path(),
@@ -86,77 +158,21 @@ void CellProvider::fetchCellData()
         if (!props.isValid())
             continue;
 
-        const QVariantMap p = props.value();
-
-        if (!p.contains("CellId"))
-            continue;
-
         CellTower c;
-        c.cellId = p["CellId"].toInt();
-        c.locationAreaCode = p["LocationAreaCode"].toInt();
-        c.mobileCountryCode = p["MobileCountryCode"].toString().toInt();
-        c.mobileNetworkCode = p["MobileNetworkCode"].toString().toInt();
-        c.signalStrength = p.value("Strength", -80).toInt();
-
-        m_cells.append(c);
+        if (cellFromRegistration(props.value(), c)) {
+            m_cells.append(c);
+        }
     }
 
     qInfo() << "CellProvider:" << m_cells.size() << "cells collected";
 }
 
-void CellProvider::queryMLS()
+void CellProvider::handlePosition(const QGeoCoordinate& coordinate, double accuracy)
 {
-    QJsonArray cells;
-
-    for (const CellTower& t : m_cells) {
-        QJsonObject c;
-        c["cellId"] = t.cellId;
-        c["locationAreaCode"] = t.locationAreaCode;
-        c["mobileCountryCode"] = t.mobileCountryCode;
-        c["mobileNetworkCode"] = t.mobileNetworkCode;
-        c["signalStrength"] = t.signalStrength;
-        c["radioType"] = "lte"; // лучше, чем gsm по умолчанию
-        cells.append(c);
-    }
-
-    QJsonObject root;
-    root["cellTowers"] = cells;
-
-    QNetworkRequest req(QUrl("https://location.services.mozilla.com/v1/geolocate?key=test"));
-    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-
-    auto* nam = new QNetworkAccessManager(this);
-    QNetworkReply* reply = nam->post(req, QJsonDocument(root).toJson());
-
-    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
-        reply->deleteLater();
-
-        if (reply->error() != QNetworkReply::NoError) {
-            qWarning() << "MLS error:" << reply->errorString();
-            return;
-        }
-
-        const QJsonObject obj = QJsonDocument::fromJson(reply->readAll()).object();
-
-        const QJsonObject loc = obj["location"].toObject();
-        handleMLSResponse(
-            loc["lat"].toDouble(),
-            loc["lng"].toDouble(),
-            obj["accuracy"].toInt());
-    });
-}
-
-void CellProvider::handleMLSResponse(double lat, double lon, int accuracy)
-{
-    QGeoCoordinate coordinate;
-    coordinate.setLatitude(lat);
-    coordinate.setLongitude(lon);
-    coordinate.setAltitude(0);
-
-    if (coordinate.isValid() && coordinate != m_coordinate) {
+    if (coordinate != m_coordinate) {
         m_coordinate = coordinate;
-        emit positionUpdated();
         m_lastUpdate = QDateTime::currentDateTime();
+        emit positionUpdated();
     }
 
     m_accuracy.setLevel(Accuracy::Level::Street);
@@ -164,7 +180,7 @@ void CellProvider::handleMLSResponse(double lat, double lon, int accuracy)
 
     m_available = true;
 
-    qInfo() << "[CellProvider] Location updated via MLS:" << lat << lon << "accuracy:" << accuracy;
+    qInfo() << "[CellProvider] Location updated:" << coordinate << "accuracy:" << accuracy;
 }
 
 bool CellProvider::hasCellInfo() const

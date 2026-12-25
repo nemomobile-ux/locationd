@@ -20,15 +20,17 @@
 #ifndef WIFIPLUGIN_H
 #define WIFIPLUGIN_H
 
+#include "geolocateclient.h"
 #include "ilocationprovider.h"
+#include <QJsonObject>
 #include <QObject>
 #include <QTimer>
 #include <QVector>
 
 struct WifiAccessPoint {
-    QString macAddress;
-    int signalStrength; // dBm
-    int channel;
+    QString macAddress; // BSSID
+    int signalStrength = 0; // dBm
+    int frequency = 0; // MHz
 };
 
 class WifiProvider : public ILocationProvider {
@@ -53,13 +55,15 @@ public:
     SatellitesInfo satellites() const override { return SatellitesInfo(); }
     QDateTime lastUpdate() const override { return m_lastUpdate; }
 
+    static bool accessPointFromService(const QVariantMap& properties, WifiAccessPoint& accessPoint);
+    static QJsonObject request(const QVector<WifiAccessPoint>& accessPoints);
+
 public slots:
     void requestLocationUpdate() override;
 
 private:
     void fetchWifiData();
-    void queryMLS();
-    void handleMLSResponse(double lat, double lon, int accuracy);
+    void handlePosition(const QGeoCoordinate& coordinate, double accuracy);
 
 private:
     bool m_available = false;
@@ -70,6 +74,8 @@ private:
 
     QVector<WifiAccessPoint> m_accessPoints;
     QDateTime m_lastUpdate;
+    QTimer m_timer;
+    GeolocateClient m_client;
 };
 
 #endif // WIFIPLUGIN_H
