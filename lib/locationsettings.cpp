@@ -36,10 +36,16 @@ bool LocationSettings::providerEnabled(const QString& name) const
     return m_locationEnabled && !m_disabledProviders.contains(name);
 }
 
+QVariant LocationSettings::value(const QString& key, const QVariant& defaultValue) const
+{
+    return m_values.value(key, defaultValue);
+}
+
 void LocationSettings::reload()
 {
     bool locationEnabled = true;
     QStringList disabledProviders;
+    QVariantMap values;
 
     if (QFileInfo::exists(m_path)) {
         if (!m_watcher.files().contains(m_path)) {
@@ -55,14 +61,19 @@ void LocationSettings::reload()
                 disabledProviders.append(group);
             }
         }
+        const QStringList keys = settings.allKeys();
+        for (const QString& key : keys) {
+            values.insert(key, settings.value(key));
+        }
     }
 
-    if (locationEnabled == m_locationEnabled && disabledProviders == m_disabledProviders) {
+    if (locationEnabled == m_locationEnabled && disabledProviders == m_disabledProviders && values == m_values) {
         return;
     }
 
     m_locationEnabled = locationEnabled;
     m_disabledProviders = disabledProviders;
+    m_values = values;
     qInfo() << "Location settings:" << (m_locationEnabled ? "enabled" : "disabled")
             << "disabled providers:" << m_disabledProviders;
     emit changed();

@@ -36,6 +36,7 @@ PluginManager::PluginManager(QObject* parent)
     , m_settings(new LocationSettings(
           qEnvironmentVariable("LOCATIOND_SETTINGS_FILE", "/var/lib/location/location.conf"), this))
 {
+    m_agpsManager->loadConfig(m_settings);
     connect(m_settings, &LocationSettings::changed, this, &PluginManager::applySettings);
 
     connect(QDBusConnection::sessionBus().interface(), &QDBusConnectionInterface::serviceOwnerChanged,
@@ -189,6 +190,8 @@ bool PluginManager::providerEnabled(ILocationProvider* provider) const
 
 void PluginManager::applySettings()
 {
+    m_agpsManager->loadConfig(m_settings);
+
     // Forget the position of a provider that was switched off
     m_bestProvider = nullptr;
     m_lastCoord = QGeoCoordinate();

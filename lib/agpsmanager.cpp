@@ -18,6 +18,7 @@
  */
 
 #include "agpsmanager.h"
+#include "locationsettings.h"
 
 #include <QDebug>
 #include <QSettings>
@@ -31,15 +32,21 @@ AgpsManager::AgpsManager(QObject* parent)
     loadConfig();
 }
 
-void AgpsManager::loadConfig()
+void AgpsManager::loadConfig(const LocationSettings* locationSettings)
 {
     const QString configPath = qEnvironmentVariable("LOCATIOND_AGPS_CONFIG", "/etc/locationd/agps.conf");
     QSettings settings(configPath, QSettings::IniFormat);
 
-    m_enabled = settings.value("enabled", false).toBool();
-    const QString host = settings.value("suplHost", QString()).toString();
-    const quint16 port = static_cast<quint16>(settings.value("suplPort", 7275).toUInt());
-    const bool useTls = settings.value("useTls", true).toBool();
+    m_enabled = settings.value("enabled", true).toBool();
+    QString host = settings.value("suplHost", QString()).toString();
+    quint16 port = static_cast<quint16>(settings.value("suplPort", 7275).toUInt());
+    bool useTls = settings.value("useTls", true).toBool();
+    if (locationSettings) {
+        m_enabled = locationSettings->value("agps/enabled", m_enabled).toBool();
+        host = locationSettings->value("agps/host", host).toString();
+        port = static_cast<quint16>(locationSettings->value("agps/port", port).toUInt());
+        useTls = locationSettings->value("agps/tls", useTls).toBool();
+    }
     const QString caCertificatesPath = settings.value("caCertificatesPath", QString()).toString();
 
     m_suplClient->setServer(host, port, useTls);
@@ -151,6 +158,10 @@ void AgpsManager::requestAssistance()
 {
     if (!m_enabled) {
         qDebug() << "AgpsManager: SUPL assistance disabled";
+        return;
+    }
+    if (m_suplClient->host().isEmpty()) {
+        qDebug() << "AgpsManager: no SUPL server set";
         return;
     }
 

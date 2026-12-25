@@ -28,12 +28,15 @@
 #include "iagpscellinfo.h"
 #include "suplclient.h"
 
+class LocationSettings;
+
 class AgpsManager : public QObject {
     Q_OBJECT
 public:
     explicit AgpsManager(QObject* parent = nullptr);
 
-    void loadConfig();
+    // Keys "agps/enabled", "agps/host", "agps/port", "agps/tls" of the settings override agps.conf
+    void loadConfig(const LocationSettings* settings = nullptr);
     void registerSink(QObject* object);
     void unregisterSink(QObject* object);
     void registerCellInfoSource(QObject* object);
