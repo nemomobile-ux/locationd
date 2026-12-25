@@ -36,8 +36,9 @@ static SuplCodec::DecodedPdu readPdu(QSslSocket* socket, QByteArray& buffer, int
 
 void TestSuplTls::fullFlowOverTls()
 {
-    QFile certFile("/tmp/opencode-supl-test/cert.pem");
-    QFile keyFile("/tmp/opencode-supl-test/key.pem");
+    const QString certPath = QStringLiteral(SUPL_TLS_DIR "/cert.pem");
+    QFile certFile(certPath);
+    QFile keyFile(QStringLiteral(SUPL_TLS_DIR "/key.pem"));
     QVERIFY(certFile.open(QIODevice::ReadOnly));
     QVERIFY(keyFile.open(QIODevice::ReadOnly));
     const QSslCertificate cert(&certFile);
@@ -57,7 +58,7 @@ void TestSuplTls::fullFlowOverTls()
 
     SuplClient client;
     client.setServer(QStringLiteral("127.0.0.1"), port, true);
-    client.setCaCertificatesPath("/tmp/opencode-supl-test/cert.pem");
+    client.setCaCertificatesPath(certPath);
 
     QSignalSpy assistanceSpy(&client, &SuplClient::assistanceDataReady);
     QSignalSpy errorSpy(&client, &SuplClient::errorOccurred);

@@ -28,11 +28,28 @@ target_link_libraries(test_suplclient PRIVATE Qt6::Core Qt6::Network Qt6::Test l
 
 add_test(NAME suplclient COMMAND test_suplclient)
 
-add_executable(test_supl_tls test_supl_tls.cpp)
-target_include_directories(test_supl_tls PRIVATE ${CMAKE_SOURCE_DIR}/lib)
-target_link_libraries(test_supl_tls PRIVATE Qt6::Core Qt6::Network Qt6::Test location)
+# Throwaway self-signed certificate for the local TLS server of test_supl_tls
+find_program(OPENSSL_EXECUTABLE openssl)
+if(OPENSSL_EXECUTABLE)
+    set(SUPL_TLS_DIR ${CMAKE_CURRENT_BINARY_DIR}/supl-tls)
+    add_custom_command(
+        OUTPUT ${SUPL_TLS_DIR}/cert.pem ${SUPL_TLS_DIR}/key.pem
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${SUPL_TLS_DIR}
+        COMMAND ${OPENSSL_EXECUTABLE} req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=127.0.0.1
+                -addext subjectAltName=IP:127.0.0.1 -keyout ${SUPL_TLS_DIR}/key.pem -out ${SUPL_TLS_DIR}/cert.pem
+        VERBATIM)
 
-add_test(NAME supl_tls COMMAND test_supl_tls)
+    add_executable(test_supl_tls test_supl_tls.cpp ${SUPL_TLS_DIR}/cert.pem ${SUPL_TLS_DIR}/key.pem)
+    target_include_directories(test_supl_tls PRIVATE ${CMAKE_SOURCE_DIR}/lib)
+    target_compile_definitions(test_supl_tls PRIVATE SUPL_TLS_DIR="${SUPL_TLS_DIR}")
+    target_link_libraries(test_supl_tls PRIVATE Qt6::Core Qt6::Network Qt6::Test location)
+
+    add_test(NAME supl_tls COMMAND test_supl_tls)
+else()
+    message(WARNING "openssl not found: test supl_tls is not built")
+    add_test(NAME supl_tls COMMAND false)
+    set_tests_properties(supl_tls PROPERTIES DISABLED TRUE)
+endif()
 
 add_executable(test_supl_interop test_supl_interop.cpp)
 target_include_directories(test_supl_interop PRIVATE ${CMAKE_SOURCE_DIR}/lib)
