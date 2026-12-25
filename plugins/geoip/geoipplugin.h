@@ -20,10 +20,10 @@
 #ifndef GEOIPPLUGIN_H
 #define GEOIPPLUGIN_H
 
-#include <QNetworkAccessManager>
 #include <QNetworkInformation>
 #include <QObject>
 
+#include "geolocateclient.h"
 #include "ilocationprovider.h"
 
 class GeoIPProvider : public ILocationProvider {
@@ -54,10 +54,11 @@ public slots:
 
 private slots:
     void queryGeoIP();
-    void parseGeoIPJson();
+    void handlePosition(const QGeoCoordinate& coordinate, double accuracy);
 
 private:
-    QNetworkAccessManager* m_manager;
+    GeolocateClient m_client;
+    bool m_active = false;
     QNetworkInformation* m_netConfigManager;
 
     QGeoCoordinate m_coordinate = QGeoCoordinate();
