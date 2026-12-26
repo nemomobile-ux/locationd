@@ -18,7 +18,7 @@ add_test(NAME ubx COMMAND test_ubx)
 
 add_executable(test_agps test_agps.cpp)
 target_include_directories(test_agps PRIVATE ${CMAKE_SOURCE_DIR}/lib)
-target_link_libraries(test_agps PRIVATE Qt6::Core Qt6::Test location)
+target_link_libraries(test_agps PRIVATE Qt6::Core Qt6::DBus Qt6::Test location)
 
 add_test(NAME agps COMMAND test_agps)
 

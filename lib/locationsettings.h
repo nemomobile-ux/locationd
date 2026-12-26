@@ -21,6 +21,7 @@
 #include <QFileSystemWatcher>
 #include <QObject>
 #include <QString>
+#include <QVariantMap>
 
 // Reads the location settings that the system settings UI writes
 // (nemo-qml-plugin-systemsettings LocationSettings), for example:
@@ -30,7 +31,8 @@
 //   gps\enabled=false
 //
 // "enabled" switches location off for all providers, "NAME\enabled" switches off the provider
-// loaded from the plugin libNAME.so. A missing file or key means enabled.
+// loaded from the plugin libNAME.so. A missing file or key means enabled. value() gives any
+// other key of the group, for example "agps/host".
 class LocationSettings : public QObject {
     Q_OBJECT
 public:
@@ -38,6 +40,7 @@ public:
 
     bool locationEnabled() const { return m_locationEnabled; }
     bool providerEnabled(const QString& name) const;
+    QVariant value(const QString& key, const QVariant& defaultValue) const;
 
 signals:
     void changed();
@@ -50,6 +53,7 @@ private:
     QFileSystemWatcher m_watcher;
     bool m_locationEnabled = true;
     QStringList m_disabledProviders;
+    QVariantMap m_values;
 };
 
 #endif // LOCATIONSETTINGS_H

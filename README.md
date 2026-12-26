@@ -92,7 +92,7 @@ Generic SUPL client wiring. Device-specific assistance injection is implemented 
 
 INI keys:
 
-- `enabled` – enable SUPL assistance requests (default `false`)
+- `enabled` – enable SUPL assistance requests (default `true`; nothing is sent while `suplHost` is empty)
 - `suplHost` – SUPL server host (default: empty; example below uses OpenAGPS)
 - `suplPort` – SUPL server port (default `7275`)
 - `useTls` – use TLS connection (default `true`)
@@ -117,6 +117,10 @@ suplPort=7275
 useTls=true
 caCertificatesPath=/etc/ssl/certs/ca-certificates.crt
 ```
+
+The settings UI overrides `enabled`, `suplHost`, `suplPort` and `useTls` with the keys `agps\enabled`, `agps\host`,
+`agps\port` and `agps\tls` in the `[location]` group of `/var/lib/location/location.conf`
+(`LOCATIOND_SETTINGS_FILE`). locationd follows changes of that file without a restart.
 
 ### Authorization (allow/deny)
 

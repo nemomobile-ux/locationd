@@ -1,9 +1,13 @@
+#include <QSaveFile>
+#include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QTextStream>
 #include <QtTest/QtTest>
 
 #include "agpsmanager.h"
 #include "iagpsassistance.h"
+#include "locationsettings.h"
+#include "pluginmanager.h"
 
 class MockAgpsSink : public QObject, public IAgpsAssistance {
     Q_OBJECT
@@ -31,19 +35,100 @@ class TestAgps : public QObject {
     Q_OBJECT
 
 private slots:
-    void agpsManagerDisabledByDefault();
+    void init();
+    void enabledWithoutConfig();
+    void agpsConfWithoutSettingsKeys();
+    void settingsOverrideAgpsConf();
+    void noRequestWithoutServer();
+    void followsSettingsChanges();
     void registersSinkAndInjectsDirect();
     void injectsToRegisteredSinksViaSignal();
     void skipsInternalSink();
     void unregisterSink();
     void rateLimitsRequests();
+
+private:
+    void writeFile(const QString& name, const QByteArray& content);
+
+    QTemporaryDir m_dir;
 };
 
-void TestAgps::agpsManagerDisabledByDefault()
+void TestAgps::writeFile(const QString& name, const QByteArray& content)
+{
+    QSaveFile file(m_dir.filePath(name));
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(content);
+    QVERIFY(file.commit());
+}
+
+void TestAgps::init()
+{
+    QVERIFY(m_dir.isValid());
+    QFile::remove(m_dir.filePath(QStringLiteral("agps.conf")));
+    QFile::remove(m_dir.filePath(QStringLiteral("location.conf")));
+    qputenv("LOCATIOND_AGPS_CONFIG", m_dir.filePath(QStringLiteral("agps.conf")).toLocal8Bit());
+    qputenv("LOCATIOND_SETTINGS_FILE", m_dir.filePath(QStringLiteral("location.conf")).toLocal8Bit());
+}
+
+void TestAgps::enabledWithoutConfig()
 {
     AgpsManager mgr;
-    QVERIFY(!mgr.isEnabled());
+    QVERIFY(mgr.isEnabled());
     QVERIFY(mgr.suplClient() != nullptr);
+    QCOMPARE(mgr.suplClient()->host(), QString());
+}
+
+void TestAgps::agpsConfWithoutSettingsKeys()
+{
+    writeFile(QStringLiteral("agps.conf"), "enabled=false\nsuplHost=device.example\nsuplPort=7276\n");
+    writeFile(QStringLiteral("location.conf"), "[location]\nenabled=true\n");
+    LocationSettings settings(m_dir.filePath(QStringLiteral("location.conf")));
+
+    AgpsManager mgr;
+    mgr.loadConfig(&settings);
+    QVERIFY(!mgr.isEnabled());
+    QCOMPARE(mgr.suplClient()->host(), QStringLiteral("device.example"));
+    QCOMPARE(mgr.suplClient()->port(), quint16(7276));
+    QVERIFY(mgr.suplClient()->useTls());
+}
+
+void TestAgps::settingsOverrideAgpsConf()
+{
+    writeFile(QStringLiteral("agps.conf"), "enabled=false\nsuplHost=device.example\nsuplPort=7276\n");
+    writeFile(QStringLiteral("location.conf"),
+        "[location]\nagps\\enabled=true\nagps\\host=user.example\nagps\\port=7275\nagps\\tls=false\n");
+    LocationSettings settings(m_dir.filePath(QStringLiteral("location.conf")));
+
+    AgpsManager mgr;
+    mgr.loadConfig(&settings);
+    QVERIFY(mgr.isEnabled());
+    QCOMPARE(mgr.suplClient()->host(), QStringLiteral("user.example"));
+    QCOMPARE(mgr.suplClient()->port(), quint16(7275));
+    QVERIFY(!mgr.suplClient()->useTls());
+}
+
+void TestAgps::noRequestWithoutServer()
+{
+    AgpsManager mgr;
+    MockAgpsSink sink;
+    mgr.registerSink(&sink);
+    QSignalSpy errorSpy(mgr.suplClient(), &SuplClient::errorOccurred);
+
+    mgr.requestAssistance();
+    QCOMPARE(errorSpy.count(), 0);
+    QCOMPARE(mgr.suplClient()->state(), SuplClient::State::Idle);
+}
+
+// The settings UI changes the server while locationd runs
+void TestAgps::followsSettingsChanges()
+{
+    writeFile(QStringLiteral("location.conf"), "[location]\nagps\\host=first.example\n");
+    PluginManager manager;
+    QCOMPARE(manager.agpsManager()->suplClient()->host(), QStringLiteral("first.example"));
+
+    writeFile(QStringLiteral("location.conf"), "[location]\nagps\\host=second.example\nagps\\enabled=false\n");
+    QTRY_COMPARE(manager.agpsManager()->suplClient()->host(), QStringLiteral("second.example"));
+    QVERIFY(!manager.agpsManager()->isEnabled());
 }
 
 void TestAgps::registersSinkAndInjectsDirect()
