@@ -16,8 +16,9 @@ QUrl GeolocateClient::serviceUrl()
 {
     QSettings settings(qEnvironmentVariable("LOCATIOND_SETTINGS_FILE", "/var/lib/location/location.conf"),
         QSettings::IniFormat);
-    return QUrl(settings.value(QStringLiteral("location/online/url"), QStringLiteral("https://api.beacondb.net/v1/geolocate"))
-            .toString());
+    const QVariant url = settings.value(QStringLiteral("location/online/url"),
+        QStringLiteral("https://api.beacondb.net/v1/geolocate"));
+    return QUrl(url.toString());
 }
 
 void GeolocateClient::query(const QJsonObject& request)
