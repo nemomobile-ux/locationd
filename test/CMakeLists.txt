@@ -72,3 +72,9 @@ add_executable(test_cellplugin test_cellplugin.cpp httpstub.h ${CMAKE_SOURCE_DIR
 target_include_directories(test_cellplugin PRIVATE ${CMAKE_SOURCE_DIR}/plugins/ofono)
 target_link_libraries(test_cellplugin PRIVATE Qt6::Core Qt6::DBus Qt6::Network Qt6::Positioning Qt6::Test location)
 add_test(NAME cellplugin COMMAND dbus-run-session -- $<TARGET_FILE:test_cellplugin>)
+
+add_executable(test_geoipplugin test_geoipplugin.cpp httpstub.h ${CMAKE_SOURCE_DIR}/plugins/geoip/geoipplugin.cpp
+    ${CMAKE_SOURCE_DIR}/plugins/geoip/geoipplugin.h)
+target_include_directories(test_geoipplugin PRIVATE ${CMAKE_SOURCE_DIR}/plugins/geoip)
+target_link_libraries(test_geoipplugin PRIVATE Qt6::Core Qt6::DBus Qt6::Network Qt6::Positioning Qt6::Test location)
+add_test(NAME geoipplugin COMMAND dbus-run-session -- $<TARGET_FILE:test_geoipplugin>)

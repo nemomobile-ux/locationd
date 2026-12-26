@@ -22,14 +22,15 @@
 #include <QDBusInterface>
 #include <QDBusReply>
 #include <QDebug>
-#include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkReply>
 
 GeoIPProvider::GeoIPProvider(QObject* parent)
     : ILocationProvider(parent)
 {
-    m_manager = new QNetworkAccessManager(this);
+    connect(&m_client, &GeolocateClient::positionReceived, this, &GeoIPProvider::handlePosition);
+    connect(&m_client, &GeolocateClient::failed, this, [](const QString& errorString) {
+        qWarning() << "GeoIPProvider error:" << errorString;
+    });
 
     QNetworkInformation::loadDefaultBackend();
     m_netConfigManager = QNetworkInformation::instance();
@@ -62,6 +63,11 @@ GeoIPProvider::GeoIPProvider(QObject* parent)
 
 void GeoIPProvider::setActive(bool active)
 {
+    if (active == m_active) {
+        return;
+    }
+    m_active = active;
+    queryGeoIP();
 }
 
 void GeoIPProvider::requestLocationUpdate()
@@ -71,40 +77,27 @@ void GeoIPProvider::requestLocationUpdate()
 
 void GeoIPProvider::queryGeoIP()
 {
-    QNetworkRequest request(QUrl("http://ip-api.com/json/"));
-    QNetworkReply* reply = m_manager->get(request);
-    connect(reply, &QNetworkReply::finished, this, &GeoIPProvider::parseGeoIPJson);
+    // Network changes also call this: no request while location or this provider is off
+    if (!m_active) {
+        return;
+    }
+    // An empty request makes the geolocate service fall back to the IP address, over HTTPS
+    QJsonObject request;
+    request[QStringLiteral("considerIp")] = true;
+    m_client.query(request);
 }
 
-void GeoIPProvider::parseGeoIPJson()
+void GeoIPProvider::handlePosition(const QGeoCoordinate& coordinate, double accuracy)
 {
-    QNetworkReply* reply = qobject_cast<QNetworkReply*>(sender());
-    if (!reply)
-        return;
+    m_coordinate = coordinate;
+    m_coordinate.setAltitude(0.0);
+    m_speed = 0.0;
+    m_direction = 0.0;
+    m_lastUpdate = QDateTime::currentDateTime();
+    m_accuracy.setLevel(Accuracy::Level::Locality);
+    m_accuracy.setHorizontal(accuracy);
+    m_accuracy.setVertical(0.0);
 
-    if (reply->error() == QNetworkReply::NoError) {
-        QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
-        if (doc.isObject()) {
-            QJsonObject obj = doc.object();
-            m_coordinate.setLatitude(obj["lat"].toDouble());
-            m_coordinate.setLongitude(obj["lon"].toDouble());
-            m_coordinate.setAltitude(0.0);
-            m_speed = 0.0;
-            m_direction = 0.0;
-            m_lastUpdate = QDateTime::currentDateTime();
-
-            Accuracy accuracy;
-
-            accuracy.setLevel(Accuracy::Level::PostalCode);
-            m_accuracy.setHorizontal(50000.0);
-            m_accuracy.setVertical(0.0);
-
-            emit positionUpdated();
-            qDebug() << "[GeoIP] Coordinate:" << m_coordinate
-                     << "Accuracy:" << m_accuracy.horizontal() << "m";
-        }
-    } else {
-        qWarning() << "GeoIPProvider error:" << reply->errorString();
-    }
-    reply->deleteLater();
+    emit positionUpdated();
+    qDebug() << "[GeoIP] Coordinate:" << m_coordinate << "Accuracy:" << m_accuracy.horizontal() << "m";
 }
