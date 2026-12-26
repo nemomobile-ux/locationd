@@ -53,8 +53,12 @@ Location providers (`ILocationProvider`):
 
 - **gps** – NMEA over serial device.
 - **geoip** – network-based coarse location.
-- **ofono** – cellular-based location.
-- **wifi** – Wi-Fi-based location.
+- **ofono** – cellular-based location (oFono serving cell).
+- **wifi** – Wi-Fi-based location (BSSIDs from connman).
+
+The ofono and wifi plugins ask an Ichnaea (MLS) compatible geolocate service, by default
+[beaconDB](https://beacondb.net/) at `https://api.beacondb.net/v1/geolocate`. The key `online\url` in the
+`[location]` group of `/var/lib/location/location.conf` (`LOCATIOND_SETTINGS_FILE`) sets another service.
 
 Reverse geocoding (`IReverseGeocodeProvider`):
 

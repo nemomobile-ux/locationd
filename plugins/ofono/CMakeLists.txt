@@ -15,6 +15,7 @@ qt_add_library(${PLUGINNAME}
 target_include_directories(${PLUGINNAME} PRIVATE ${CMAKE_SOURCE_DIR}/lib)
 
 target_link_libraries(${PLUGINNAME} PRIVATE
+    location
     Qt6::Core
     Qt6::Network
     Qt6::DBus

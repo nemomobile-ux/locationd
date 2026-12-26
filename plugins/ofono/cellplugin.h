@@ -20,18 +20,20 @@
 #ifndef CELLPROVIDER_H
 #define CELLPROVIDER_H
 
+#include "geolocateclient.h"
 #include "iagpscellinfo.h"
 #include "ilocationprovider.h"
+#include <QJsonObject>
 #include <QObject>
 #include <QTimer>
 #include <QVector>
 
 struct CellTower {
-    int cellId;
-    int locationAreaCode;
-    int mobileCountryCode;
-    int mobileNetworkCode;
-    int signalStrength;
+    int cellId = 0;
+    int locationAreaCode = 0;
+    int mobileCountryCode = 0;
+    int mobileNetworkCode = 0;
+    QString radioType; // empty when unknown
 };
 
 class CellProvider : public ILocationProvider, public IAgpsCellInfo {
@@ -59,13 +61,15 @@ public:
     bool hasCellInfo() const override;
     SuplCodec::CellInfo cellInfo() const override;
 
+    static bool cellFromRegistration(const QVariantMap& properties, CellTower& cell);
+    static QJsonObject request(const QVector<CellTower>& cells);
+
 public slots:
     void requestLocationUpdate() override;
 
 private:
     void fetchCellData();
-    void queryMLS();
-    void handleMLSResponse(double lat, double lon, int accuracy);
+    void handlePosition(const QGeoCoordinate& coordinate, double accuracy);
 
 private:
     bool m_available = false;
@@ -76,6 +80,8 @@ private:
 
     QVector<CellTower> m_cells;
     QDateTime m_lastUpdate;
+    QTimer m_timer;
+    GeolocateClient m_client;
 };
 
 #endif // CELLPROVIDER_H
