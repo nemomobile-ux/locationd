@@ -40,7 +40,10 @@ public:
     ~GPSProvider() override;
 
     void setActive(bool active) override;
-    bool isAvailable() const override { return m_fd >= 0 && m_coordinate.isValid(); }
+    /* Provider is available when the device is open. Requiring a position
+     * fix here made the master skip the GPS provider (and its satellite
+     * data) exactly while there is no fix yet. */
+    bool isAvailable() const override { return m_fd >= 0; }
     int priority() const override { return 100; }
 
     QGeoCoordinate coordinate() const override { return m_coordinate; }
@@ -62,6 +65,7 @@ public slots:
 private:
     void readData();
     void loadConfig();
+    void openDevice();
     void sendCommand(const QString& cmd);
 
 private:

@@ -172,11 +172,28 @@ void PluginManager::getProviderPosition()
         emit bestProviderChanged();
     }
 
+    /* The best provider serves satellite data, but a provider without a
+     * position fix (e.g. GPS waiting for satellites) must not mask
+     * position updates from other available providers. */
+    ILocationProvider* positionProvider = nullptr;
     if (m_bestProvider && m_bestProvider->coordinate().isValid()) {
-        bool coordChanged = (m_bestProvider->coordinate() != m_lastCoord);
-        m_lastCoord = m_bestProvider->coordinate();
-        m_lastUpdate = m_bestProvider->lastUpdate();
-        m_lastAccuracy = m_bestProvider->accuracy();
+        positionProvider = m_bestProvider;
+    } else {
+        for (ILocationProvider* p : m_providers) {
+            if (!providerEnabled(p) || !p->isAvailable())
+                continue;
+            if (!p->coordinate().isValid())
+                continue;
+            if (!positionProvider || p->priority() > positionProvider->priority())
+                positionProvider = p;
+        }
+    }
+
+    if (positionProvider) {
+        bool coordChanged = (positionProvider->coordinate() != m_lastCoord);
+        m_lastCoord = positionProvider->coordinate();
+        m_lastUpdate = positionProvider->lastUpdate();
+        m_lastAccuracy = positionProvider->accuracy();
         if (coordChanged || bestChanged) {
             emit providerPositionUpdated();
         }

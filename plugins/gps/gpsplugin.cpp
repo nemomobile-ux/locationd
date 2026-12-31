@@ -29,18 +29,28 @@ GPSProvider::GPSProvider(QObject* parent)
     : ILocationProvider(parent)
 {
     loadConfig();
+    openDevice();
+}
+
+void GPSProvider::openDevice()
+{
+    if (m_fd >= 0)
+        return;
+
     int flags = O_NONBLOCK | O_RDWR;
     m_fd = ::open(m_devicePath.toLocal8Bit().constData(), flags);
+    if (m_fd >= 0)
+        return;
+
+    flags = O_NONBLOCK | O_RDONLY;
+    m_fd = ::open(m_devicePath.toLocal8Bit().constData(), flags);
     if (m_fd < 0) {
-        flags = O_NONBLOCK | O_RDONLY;
-        m_fd = ::open(m_devicePath.toLocal8Bit().constData(), flags);
-        if (m_fd < 0) {
-            qWarning() << "GPSProvider: cannot open" << m_devicePath;
-            return;
-        }
-        qWarning() << "GPSProvider: opened" << m_devicePath << "read-only; assistance injection disabled";
-        m_allowAssistanceInjection = false;
+        qWarning() << "GPSProvider: cannot open" << m_devicePath;
+        return;
     }
+
+    qWarning() << "GPSProvider: opened" << m_devicePath << "read-only; assistance injection disabled";
+    m_allowAssistanceInjection = false;
 }
 
 GPSProvider::~GPSProvider()
@@ -80,6 +90,9 @@ void GPSProvider::setActive(bool active)
         return;
     m_active = active;
     if (active) {
+        /* The device may have appeared after the plugin was loaded
+         * (USB enumeration can happen later than master startup). */
+        openDevice();
         sendCommand(m_wakeupCommand);
         readData();
     } else {
