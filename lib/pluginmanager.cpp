@@ -69,6 +69,7 @@ void PluginManager::loadPlugins(const QString& path)
         if (provider) {
             qInfo() << "Loaded provider:" << provider->metaObject()->className();
             connect(provider, &ILocationProvider::positionUpdated, this, &PluginManager::getProviderPosition);
+            connect(provider, &ILocationProvider::satellitesUpdated, this, &PluginManager::providerSatellitesUpdated);
             m_providers.append(provider);
             // Settings name of the provider: libgps.so is "gps"
             QString name = QFileInfo(fullPath).baseName();

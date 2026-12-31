@@ -28,7 +28,7 @@ LocationDaemonPositionResolver::LocationDaemonPositionResolver(PluginManager* ma
     , m_refCount(0)
 {
     connect(m_pluginManager, &PluginManager::providerPositionUpdated, this, &LocationDaemonPositionResolver::onProviderPositionUpdated);
-
+    connect(m_pluginManager, &PluginManager::providerSatellitesUpdated, this, &LocationDaemonPositionResolver::onProviderSatellitesUpdated);
     connect(m_pluginManager, &PluginManager::bestProviderChanged, this, &LocationDaemonPositionResolver::onBestProviderChanged);
 
     m_updateTimer = new QTimer(this);
@@ -252,12 +252,18 @@ void LocationDaemonPositionResolver::onProviderPositionUpdated()
     double speed = 0.0;
     double direction = 0.0;
 
-    if (m_pluginManager->bestProvider()) {
-        coord = m_pluginManager->bestProvider()->coordinate();
-        accuracy = m_pluginManager->bestProvider()->accuracy();
-        update = m_pluginManager->bestProvider()->lastUpdate();
-        speed = m_pluginManager->bestProvider()->speed();
-        direction = m_pluginManager->bestProvider()->direction();
+    /* The position to serve comes from the best provider when it has
+     * a fix; otherwise fall back to the last known position (e.g. the
+     * GeoIP position while the GPS is still acquiring satellites).
+     * Satellite data is served separately via
+     * onProviderSatellitesUpdated(). */
+    ILocationProvider* provider = m_pluginManager->bestProvider();
+    if (provider && provider->coordinate().isValid()) {
+        coord = provider->coordinate();
+        accuracy = provider->accuracy();
+        update = provider->lastUpdate();
+        speed = provider->speed();
+        direction = provider->direction();
     } else if (m_pluginManager->hasPosition()) {
         coord = m_pluginManager->lastCoordinate();
         accuracy = m_pluginManager->lastAccuracy();
@@ -266,11 +272,7 @@ void LocationDaemonPositionResolver::onProviderPositionUpdated()
         return;
     }
 
-    if (!coord.isValid()) {
-        return;
-    }
-
-    if (coord != m_lastCoord) {
+    if (coord.isValid() && coord != m_lastCoord) {
         m_lastAccuracy = accuracy;
         m_lastCoord = coord;
         m_lastUpdate = update;
@@ -283,21 +285,32 @@ void LocationDaemonPositionResolver::onProviderPositionUpdated()
         int vfields = 1 | 2; // speed | direction
         emit VelocityChanged(vfields, m_lastUpdate.currentSecsSinceEpoch(), speed, direction, 0.0);
     }
+}
 
-           //TODO need check for update
-    if(m_pluginManager->bestProvider()->satellites().satellitesView.count() > 1) {
-
-        int satellite_visible = m_pluginManager->bestProvider()->satellites().satellitesView.count();
-        int satellite_used = m_pluginManager->bestProvider()->satellites().satellitesUsed.count();
-        QList<QGeoSatelliteInfo> sat_info = m_pluginManager->bestProvider()->satellites().satellitesView;
-        QList<int> used_prn;
-
-        foreach (QGeoSatelliteInfo s, m_pluginManager->bestProvider()->satellites().satellitesUsed) {
-            used_prn.push_back(s.satelliteIdentifier());
-        }
-
-        emit SatelliteChanged(m_lastUpdate.currentSecsSinceEpoch(), satellite_used, satellite_visible, used_prn, sat_info);
+void LocationDaemonPositionResolver::onProviderSatellitesUpdated()
+{
+    ILocationProvider* provider = m_pluginManager->bestProvider();
+    if (!provider) {
+        return;
     }
+
+    /* Satellite data is served even while there is no position fix -
+     * this is exactly what the satellite view in the UI is for. */
+    const ILocationProvider::SatellitesInfo& sats = provider->satellites();
+    if (sats.satellitesView.isEmpty()) {
+        return;
+    }
+
+    QList<int> used_prn;
+    for (const QGeoSatelliteInfo& s : sats.satellitesUsed) {
+        used_prn.push_back(s.satelliteIdentifier());
+    }
+
+    emit SatelliteChanged(QDateTime::currentDateTime().currentSecsSinceEpoch(),
+                          sats.satellitesUsed.count(),
+                          sats.satellitesView.count(),
+                          used_prn,
+                          sats.satellitesView);
 }
 
 void LocationDaemonPositionResolver::onBestProviderChanged()

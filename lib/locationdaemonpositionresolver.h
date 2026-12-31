@@ -76,6 +76,7 @@ public slots:
 
 private slots:
     void onProviderPositionUpdated();
+    void onProviderSatellitesUpdated();
     void onBestProviderChanged();
 
 Q_SIGNALS:

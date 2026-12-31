@@ -46,6 +46,7 @@ public:
 signals:
     void bestProviderChanged();
     void providerPositionUpdated();
+    void providerSatellitesUpdated();
 
 private slots:
     void onNameOwnerChanged(const QString& name, const QString& oldOwner, const QString& newOwner);

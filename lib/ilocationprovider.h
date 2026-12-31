@@ -64,6 +64,7 @@ public slots:
 
 signals:
     void positionUpdated();
+    void satellitesUpdated();
 };
 
 #define ILocationProvider_iid "org.nemomobile.locationd.ILocationProvider"

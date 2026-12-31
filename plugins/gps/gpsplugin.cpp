@@ -149,8 +149,26 @@ void GPSProvider::readData()
                         emit positionUpdated();
                     }
 
-                    m_satellites.satellitesView = m_parser.satellitesInView();
+                    /* Satellite data changes even while there is no
+                     * position fix - the UI wants to show satellites
+                     * while the receiver is still acquiring them. */
+                    bool satsChanged = (newSats.count() != m_satellites.satellitesView.count());
+                    if (!satsChanged) {
+                        for (int i = 0; i < newSats.count(); ++i) {
+                            if (newSats.at(i).satelliteIdentifier() != m_satellites.satellitesView.at(i).satelliteIdentifier()
+                                || newSats.at(i).signalStrength() != m_satellites.satellitesView.at(i).signalStrength()) {
+                                satsChanged = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    m_satellites.satellitesView = newSats;
                     m_satellites.satellitesUsed = m_parser.satellitesInUse();
+
+                    if (satsChanged) {
+                        emit satellitesUpdated();
+                    }
                 }
             }
         }
