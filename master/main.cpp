@@ -35,7 +35,8 @@ int main(int argc, char* argv[])
     app.setApplicationName("geoclue-master");
     app.setOrganizationName("nemomobile");
 
-    QDBusConnection bus = QDBusConnection::sessionBus();
+    /* System service: serve the Geoclue API on the system bus */
+    QDBusConnection bus = QDBusConnection::systemBus();
     if (!bus.isConnected()) {
         qCritical() << "Cannot connect to system D-Bus:" << bus.lastError().message();
         return 1;

@@ -28,7 +28,9 @@ int main(int argc, char* argv[])
     app.setApplicationName("locationd");
     app.setOrganizationName("nemomobile");
 
-    QDBusConnection bus = QDBusConnection::sessionBus();
+    /* Location stack runs as a system service: the master, the base
+     * daemon and the authorization agent all talk on the system bus. */
+    QDBusConnection bus = QDBusConnection::systemBus();
     if (!bus.isConnected()) {
         qCritical() << "Cannot connect to system D-Bus:"
                     << bus.lastError().message();

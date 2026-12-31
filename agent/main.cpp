@@ -31,7 +31,10 @@ int main(int argc, char* argv[])
     app.setApplicationName("locationd-agent");
 
     AuthorizationAgent agent;
-    QDBusConnection bus = QDBusConnection::sessionBus();
+    /* System service: the agent is reachable on the system bus, next to
+     * the master. Notifications are still posted on the user session bus
+     * from within the agent implementation. */
+    QDBusConnection bus = QDBusConnection::systemBus();
     if (!bus.registerObject(QStringLiteral("/org/nemomobile/location/agent"),
                             QStringLiteral("org.freedesktop.Geoclue.Master.AuthorizationAgent"),
                             &agent, QDBusConnection::ExportAllSlots)) {

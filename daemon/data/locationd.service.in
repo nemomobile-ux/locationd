@@ -5,7 +5,8 @@ Wants=dbus.service
 
 [Service]
 Type=simple
-ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/locationd
+# The master binary serves the GeoClue 1 compatible API on the system bus
+ExecStart=@CMAKE_INSTALL_FULL_LIBEXECDIR@/locationd/master
 Restart=on-failure
 
 [Install]

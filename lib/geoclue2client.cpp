@@ -128,7 +128,7 @@ void GeoClue2Client::onPositionUpdated()
     QString locPath = m_path + QString("/Location/%1").arg(++locCount);
     GeoClue2Location* loc = new GeoClue2Location(coord.latitude(), coord.longitude(), acc, alt, speed, heading, ts, this);
 
-    QDBusConnection bus = QDBusConnection::sessionBus();
+    QDBusConnection bus = QDBusConnection::systemBus();
     if (!bus.registerObject(locPath, loc, QDBusConnection::ExportAllContents)) {
         qWarning() << "Failed to register GeoClue2 location:" << locPath;
         loc->deleteLater();

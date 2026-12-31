@@ -33,7 +33,7 @@ GeoClue2Manager::GeoClue2Manager(PluginManager* pluginManager, QObject* parent)
 
 QDBusObjectPath GeoClue2Manager::GetClient()
 {
-    QDBusConnection bus = QDBusConnection::sessionBus();
+    QDBusConnection bus = QDBusConnection::systemBus();
     QString path = QString("/org/freedesktop/GeoClue2/Client/%1").arg(++m_clientCount);
     GeoClue2Client* client = new GeoClue2Client(m_pluginManager, this, path, this);
     if (!bus.registerObject(path, client, QDBusConnection::ExportAllContents)) {

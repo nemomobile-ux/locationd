@@ -39,7 +39,7 @@ PluginManager::PluginManager(QObject* parent)
     m_agpsManager->loadConfig(m_settings);
     connect(m_settings, &LocationSettings::changed, this, &PluginManager::applySettings);
 
-    connect(QDBusConnection::sessionBus().interface(), &QDBusConnectionInterface::serviceOwnerChanged,
+    connect(QDBusConnection::systemBus().interface(), &QDBusConnectionInterface::serviceOwnerChanged,
         this, &PluginManager::onNameOwnerChanged);
 
 #ifdef ENABLE_MCE_DSME
@@ -209,7 +209,7 @@ void PluginManager::onNameOwnerChanged(const QString& name, const QString& oldOw
         return;
     }
 
-    uint pid = QDBusConnection::sessionBus().interface()->servicePid(newOwner);
+    uint pid = QDBusConnection::systemBus().interface()->servicePid(newOwner);
     QString link = QString("/proc/%1/exe").arg(pid);
     qDebug() << "Connecting:" << QFileInfo(link).symLinkTarget();
 

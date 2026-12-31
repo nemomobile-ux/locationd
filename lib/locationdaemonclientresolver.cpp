@@ -137,9 +137,10 @@ QDBusObjectPath LocationDaemonClientResolver::Create()
             bool always = false;
 
             if (!m_agentService.isEmpty() && !m_agentPath.isEmpty()) {
-                // Use a separate connection to avoid deadlocking the session bus
-                // while handling the outer Create() call.
-                QDBusConnection authBus = QDBusConnection::connectToBus(QDBusConnection::SessionBus, "locationd-auth");
+                // Use a separate connection to avoid deadlocking the bus
+                // while handling the outer Create() call. The agent lives
+                // on the system bus, next to the master.
+                QDBusConnection authBus = QDBusConnection::connectToBus(QDBusConnection::SystemBus, "locationd-auth");
                 QDBusInterface agent(m_agentService, m_agentPath, "org.freedesktop.Geoclue.Master.AuthorizationAgent", authBus);
                 QDBusReply<int> reply = agent.call("RequestAuthorization", procName, pid, procPath);
                 if (reply.isValid()) {
@@ -198,7 +199,7 @@ QDBusObjectPath LocationDaemonClientResolver::Create()
         }
     }
 
-    QDBusConnection bus = QDBusConnection::sessionBus();
+    QDBusConnection bus = QDBusConnection::systemBus();
     QString path = QString("/org/freedesktop/Geoclue/Master/client%1").arg(++m_clientCount);
 
     LocationDaemonPositionResolver* resolver = new LocationDaemonPositionResolver(m_pluginManager, path, this);

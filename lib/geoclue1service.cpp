@@ -161,11 +161,11 @@ QDBusObjectPath GeoClue1Service::Create()
 {
     QString path = QString("/org/freedesktop/Geoclue/Master/client%1").arg(++m_clientCount);
 
-    if (!QDBusConnection::sessionBus().registerObject(
+    if (!QDBusConnection::systemBus().registerObject(
             path,
             this,
             QDBusConnection::ExportAdaptors)) {
-        qWarning() << "Failed to register client object:" << QDBusConnection::sessionBus().lastError().message();
+        qWarning() << "Failed to register client object:" << QDBusConnection::systemBus().lastError().message();
     }
 
     return QDBusObjectPath(path);

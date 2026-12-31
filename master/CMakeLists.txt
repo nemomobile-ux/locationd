@@ -30,5 +30,7 @@ configure_file(
 install(TARGETS ${PROJECT} RUNTIME
     DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/locationd/)
 
+# locationd runs as a systemd system service (locationd.service);
+# the system bus activates it on demand via SystemdService=.
 install(FILES ${CMAKE_BINARY_DIR}/master/org.freedesktop.Geoclue.Master.service
-    DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/dbus-1/services)
+    DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/dbus-1/system-services)
