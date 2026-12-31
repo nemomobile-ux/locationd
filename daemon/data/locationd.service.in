@@ -5,8 +5,9 @@ Wants=dbus.service
 
 [Service]
 Type=simple
-# The master binary serves the GeoClue 1 compatible API on the system bus
-ExecStart=@CMAKE_INSTALL_FULL_LIBEXECDIR@/locationd/master
+# The base daemon owns org.nemomobile.location and serves the location
+# settings interface; the GeoClue API is served by geoclue-master.service
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/locationd
 Restart=on-failure
 
 [Install]

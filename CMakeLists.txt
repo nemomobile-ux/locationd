@@ -24,7 +24,6 @@ find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS
 
 add_subdirectory(lib)
 add_subdirectory(daemon)
-add_subdirectory(master)
 add_subdirectory(plugins)
 add_subdirectory(agent)
 enable_testing()
