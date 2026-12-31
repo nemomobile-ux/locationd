@@ -33,7 +33,25 @@ LocationSettings::LocationSettings(const QString& path, QObject* parent)
 
 bool LocationSettings::providerEnabled(const QString& name) const
 {
-    return m_locationEnabled && !m_disabledProviders.contains(name);
+    if (!m_locationEnabled)
+        return false;
+
+    if (m_disabledProviders.contains(name))
+        return false;
+
+    /* The settings UI exposes a single "satellites" toggle (gps/enabled)
+     * and a single "online services" toggle (mls/enabled). Map them to
+     * the actual provider names so the toggles affect all relevant
+     * providers, not only a provider literally named "gps" or "mls". */
+    const bool gpsDisabled = m_disabledProviders.contains(QStringLiteral("gps"));
+    const bool mlsDisabled = m_disabledProviders.contains(QStringLiteral("mls"));
+
+    if (gpsDisabled && (name == QLatin1String("gps") || name == QLatin1String("ubx")))
+        return false;
+    if (mlsDisabled && (name == QLatin1String("wifi") || name == QLatin1String("geoip") || name == QLatin1String("cell")))
+        return false;
+
+    return true;
 }
 
 QVariant LocationSettings::value(const QString& key, const QVariant& defaultValue) const
