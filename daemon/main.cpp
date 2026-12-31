@@ -12,8 +12,8 @@
  * Library General Public License for more details.
  */
 
-#include "locationsettingsservice.h"
 #include "locationdaemonclientresolver.h"
+#include "locationsettingsservice.h"
 #include "masteradaptor.h"
 
 #ifdef ENABLE_GEOCLUE2
@@ -50,9 +50,9 @@ int main(int argc, char* argv[])
      * the persisted state is applied to the providers live. */
     LocationSettingsService settingsService;
     if (!bus.registerObject(QStringLiteral("/org/nemomobile/location/settings"),
-                            &settingsService,
-                            QDBusConnection::ExportAllSlots
-                                | QDBusConnection::ExportAllSignals)) {
+            &settingsService,
+            QDBusConnection::ExportAllSlots
+                | QDBusConnection::ExportAllSignals)) {
         qCritical() << "Failed to register settings object:"
                     << bus.lastError().message();
         return 1;

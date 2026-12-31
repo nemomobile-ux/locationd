@@ -21,7 +21,7 @@
 LocationSettingsService::LocationSettingsService(QObject* parent)
     : QObject(parent)
     , m_path(qEnvironmentVariable("LOCATIOND_SETTINGS_FILE",
-                                  QStringLiteral("/var/lib/location/location.conf")))
+          QStringLiteral("/var/lib/location/location.conf")))
 {
 }
 
