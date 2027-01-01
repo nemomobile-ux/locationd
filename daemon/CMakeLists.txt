@@ -50,5 +50,9 @@ install(FILES ${CMAKE_BINARY_DIR}/daemon/locationd.service
 install(FILES ${CMAKE_BINARY_DIR}/daemon/org.freedesktop.Geoclue.Master.service
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/dbus-1/system-services)
 
+# The location settings of glacier-settings and glacier-home start the daemon too
+install(FILES data/org.nemomobile.location.service
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/dbus-1/system-services)
+
 install(FILES data/org.freedesktop.Geoclue.conf
         DESTINATION /etc/dbus-1/system.d)
